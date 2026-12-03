@@ -1,7 +1,38 @@
 import type { NextConfig } from "next";
+// Side-effect import: zod-validates process.env and throws on every
+// dev/build/start when a required variable is missing or malformed.
+import "./lib/env";
+
+const isDev = process.env.NODE_ENV === "development";
+
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  isDev ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" : "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "media-src 'self'",
+  "font-src 'self'",
+  "frame-src https://www.youtube-nocookie.com",
+  isDev ? "connect-src 'self' ws: http://localhost:*" : "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+const securityHeaders = [
+  { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, noimageindex" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: contentSecurityPolicy },
+];
+
+const permissionsPolicyLocked = "camera=(), geolocation=(), microphone=()";
+const permissionsPolicyAdmin = "camera=(), geolocation=(), microphone=(self)";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -11,6 +42,27 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          ...securityHeaders,
+          { key: "Permissions-Policy", value: permissionsPolicyLocked },
+        ],
+      },
+      // Last matching rule wins in next.config headers, so these two entries
+      // override only Permissions-Policy under /admin (voice recording lives there).
+      {
+        source: "/admin",
+        headers: [{ key: "Permissions-Policy", value: permissionsPolicyAdmin }],
+      },
+      {
+        source: "/admin/:path*",
+        headers: [{ key: "Permissions-Policy", value: permissionsPolicyAdmin }],
+      },
+    ];
   },
 };
 

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Pre-Next.js source files kept only as reference for the public-site spec.
+    "spec/**",
   ]),
 ]);
 
