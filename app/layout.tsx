@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  variable: "--font-bricolage",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -19,13 +15,18 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+// Pre-paint correction of <html lang> from the lang cookie. Root element
+// attributes cannot sit behind Suspense, and reading the cookie in the layout
+// would block every segment under cacheComponents.
+const langScript = `(function(){try{var m=document.cookie.match(/(?:^|; )lang=(en|id)(?:;|$)/);if(m)document.documentElement.lang=m[1]}catch(e){}})()`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={bricolage.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: langScript }} />
+      </head>
+      <body className="min-h-dvh antialiased">{children}</body>
     </html>
   );
 }
