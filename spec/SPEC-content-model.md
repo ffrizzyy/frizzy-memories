@@ -46,13 +46,15 @@ Public queries only return published memories and approved guestbook rows. Unlis
 db/migrations/001_init.sql
 lib/db/{people,memories,tags,media,guestbook}.ts
 lib/db/map.ts            snake_case to camelCase mapper
+lib/db/schemas.ts        zod input validators, share-id generation and media rules
 lib/lang.ts              pick() and content fallback flag (UI language resolution lives in lib/i18n/)
+scripts/{migrate,seed}.mjs
 tests/db/                runs against the Neon dev branch
 ```
 
 ## Testing strategy
 
-Vitest for pick(), date display by precision, slug and share_id validation. Integration tests run against the dev branch inside a transaction that rolls back. Test that unlisted people never appear in listPeople and that pending guestbook rows never appear publicly.
+Vitest for pick(), date display by precision, slug and share_id validation. Integration tests run against the dev branch (INTEGRATION_DB=1 pnpm test:db). The Neon HTTP driver has no interactive transactions, so fixtures use unique markers and are deleted afterwards instead of rolling back a transaction. Test that unlisted people never appear in listPeople and that pending guestbook rows never appear publicly.
 
 ## Boundaries
 
@@ -62,9 +64,9 @@ Vitest for pick(), date display by precision, slug and share_id validation. Inte
 
 ## Tasks
 
-- [ ] C1 Migration 001 with all tables and constraints. Verify: pnpm db:migrate on dev, then rerun is a no-op.
-- [ ] C2 Mapper and zod types. Verify: Vitest.
-- [ ] C3 pick() and date display. Verify: Vitest covering all three precisions and both fallbacks.
-- [ ] C4 Public queries. Verify: integration tests for unlisted and pending rules.
-- [ ] C5 Admin queries. Verify: integration tests for create, update, delete cascade.
-- [ ] C6 Seed script with sample people and memories. Verify: refuses on production URL.
+- [x] C1 Migration 001 with all tables and constraints. Verify: pnpm db:migrate on dev, then rerun is a no-op. (Verified 2026-12-04: 14 statements applied atomically on the dev branch, rerun skipped; constraint probes rejected bad rows.)
+- [x] C2 Mapper and zod types. Verify: Vitest. (Verified 2026-12-04: mapper, slug, share_id, media-rule and input tests pass.)
+- [x] C3 pick() and date display. Verify: Vitest covering all three precisions and both fallbacks. (Verified 2026-12-04: pick() fallbacks both ways, day/month/year display in en and id.)
+- [x] C4 Public queries. Verify: integration tests for unlisted and pending rules. (Verified 2026-12-04: unlisted hidden from listPeople, pending guestbook private, person photo deck and bilingual search covered.)
+- [x] C5 Admin queries. Verify: integration tests for create, update, delete cascade. (Verified 2026-12-04: create/update/delete with media and link cascade against the dev branch.)
+- [x] C6 Seed script with sample people and memories. Verify: refuses on production URL. (Verified 2026-12-04: refuses when VERCEL_ENV=production or DATABASE_URL matches PRODUCTION_DATABASE_URL; idempotent rerun.)
