@@ -16,6 +16,7 @@ Out of scope: schema, auth, uploads, real UI.
 | Files | Neon Object Storage (beta, 5 GB stored, 5 GB egress per project) behind a storage adapter | beta terms change |
 | Auth | Neon Managed Better Auth with Google provider | see capability map open questions |
 | Validation | zod | none |
+| Styling | Tailwind CSS 4, with the design-system tokens as CSS custom properties (owner decision, 2026-12-03) | token system becomes unusable with it |
 | Package manager | pnpm | none |
 | Unit tests | Vitest | none |
 | End to end | Playwright with @axe-core/playwright | none |
@@ -148,23 +149,23 @@ Vitest for lib code (validators, date formatting, language fallback, rate limite
 
 ## Tasks
 
-- [ ] F1 Scaffold Next.js app with TypeScript strict, pnpm, ESLint, Vitest, Playwright
+- [x] F1 Scaffold Next.js app with TypeScript strict, pnpm, ESLint, Vitest, Playwright
   - Acceptance: pnpm typecheck, lint, test, build all pass on an empty app. Verify: run each command.
 - [ ] F2 Create Neon project with branches dev, preview, main
   - Acceptance: no card asked. Verify: console shows Free plan.
 - [ ] F3 Connect Vercel to the repo and set variables
   - Acceptance: push to main deploys, PR makes a preview. Verify: open both URLs.
-- [ ] F4 lib/env.ts, .env.example, owner email values
+- [x] F4 lib/env.ts, .env.example, owner email values
   - Acceptance: missing variable fails the build. Verify: unset one and build.
-- [ ] F5 Noindex header, meta, robots.ts
+- [x] F5 Noindex header, meta, robots.ts
   - Acceptance: curl -I shows X-Robots-Tag. Verify: Playwright test.
-- [ ] F6 Security headers and CSP
+- [x] F6 Security headers and CSP
   - Acceptance: headers present on every route. Verify: Playwright test.
 - [ ] F7 Domain, DNS records, www redirect
   - Acceptance: https://frizzy.my.id returns 200, www redirects. Verify: curl -I.
 - [ ] F8 /api/health with database ping
   - Acceptance: 200 on production and preview. Verify: curl.
-- [ ] F9 CI workflow
+- [x] F9 CI workflow
   - Acceptance: a type error fails the PR check. Verify: open a test PR.
 
 ## Success criteria
