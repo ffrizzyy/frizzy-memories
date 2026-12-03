@@ -151,9 +151,9 @@ Vitest for lib code (validators, date formatting, language fallback, rate limite
 
 - [x] F1 Scaffold Next.js app with TypeScript strict, pnpm, ESLint, Vitest, Playwright
   - Acceptance: pnpm typecheck, lint, test, build all pass on an empty app. Verify: run each command.
-- [ ] F2 Create Neon project with branches dev, preview, main
+- [x] F2 Create Neon project with branches dev, preview, main
   - Acceptance: no card asked. Verify: console shows Free plan.
-- [ ] F3 Connect Vercel to the repo and set variables
+- [x] F3 Connect Vercel to the repo and set variables
   - Acceptance: push to main deploys, PR makes a preview. Verify: open both URLs.
 - [x] F4 lib/env.ts, .env.example, owner email values
   - Acceptance: missing variable fails the build. Verify: unset one and build.
@@ -162,8 +162,8 @@ Vitest for lib code (validators, date formatting, language fallback, rate limite
 - [x] F6 Security headers and CSP
   - Acceptance: headers present on every route. Verify: Playwright test.
 - [ ] F7 Domain, DNS records, www redirect
-  - Acceptance: https://frizzy.my.id returns 200, www redirects. Verify: curl -I.
-- [ ] F8 /api/health with database ping
+  - Acceptance: https://frizzy.my.id returns 200, www redirects. Verify: curl -I. (Apex verified 2026-12-04; www pending: add www domain in Vercel and CNAME at the registrar.)
+- [x] F8 /api/health with database ping
   - Acceptance: 200 on production and preview. Verify: curl.
 - [x] F9 CI workflow
   - Acceptance: a type error fails the PR check. Verify: open a test PR.
