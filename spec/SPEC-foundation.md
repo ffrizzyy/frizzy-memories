@@ -161,8 +161,8 @@ Vitest for lib code (validators, date formatting, language fallback, rate limite
   - Acceptance: curl -I shows X-Robots-Tag. Verify: Playwright test.
 - [x] F6 Security headers and CSP
   - Acceptance: headers present on every route. Verify: Playwright test.
-- [ ] F7 Domain, DNS records, www redirect
-  - Acceptance: https://frizzy.my.id returns 200, www redirects. Verify: curl -I. (Apex verified 2026-12-04; www pending: add www domain in Vercel and CNAME at the registrar.)
+- [x] F7 Domain, DNS records, www redirect
+  - Acceptance: https://frizzy.my.id returns 200, www redirects. Verify: curl -I. (Verified 2026-12-04: apex 200, www 308 to apex.)
 - [x] F8 /api/health with database ping
   - Acceptance: 200 on production and preview. Verify: curl.
 - [x] F9 CI workflow
