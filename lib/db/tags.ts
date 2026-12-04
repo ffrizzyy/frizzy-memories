@@ -29,6 +29,18 @@ export async function createTag(input: TagInput): Promise<Tag> {
   return mapRows(rows)[0] as Tag;
 }
 
+export async function updateTag(id: string, input: TagInput): Promise<Tag | null> {
+  if (!uuidSchema.safeParse(id).success) return null;
+  const value = tagInputSchema.parse(input);
+  const rows = await sql.query(
+    `update tags set slug = $2, label_en = $3, label_id = $4
+     where id = $1
+     returning ${TAG_COLUMNS}`,
+    [id, value.slug, value.labelEn ?? null, value.labelId ?? null],
+  );
+  return (mapRows(rows)[0] as Tag | undefined) ?? null;
+}
+
 export async function deleteTag(id: string): Promise<boolean> {
   if (!uuidSchema.safeParse(id).success) return false;
   const rows = await sql`delete from tags where id = ${id} returning id`;

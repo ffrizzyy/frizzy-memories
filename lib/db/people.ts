@@ -27,11 +27,40 @@ export async function listPeople(includeUnlisted = false): Promise<Person[]> {
   return mapRows(rows) as Person[];
 }
 
+export type PersonCoverRow = {
+  slug: string;
+  name: string;
+  relationEn: string | null;
+  relationId: string | null;
+  coverKey: string | null;
+};
+
+export async function listPeopleWithCover(): Promise<PersonCoverRow[]> {
+  const rows = await sql.query(
+    `select p.slug, p.name, p.relation_en, p.relation_id,
+            coalesce(md.thumb_key, md.storage_key) as cover_key
+     from people p
+     left join media md on md.id = p.cover_media_id
+     where p.unlisted = false
+     order by p.sort asc, p.name asc`,
+  );
+  return mapRows(rows) as PersonCoverRow[];
+}
+
 export async function getPersonBySlug(slug: string): Promise<Person | null> {
   if (!slugSchema.safeParse(slug).success) return null;
   const rows = await sql.query(
     `select ${PERSON_COLUMNS} from people where slug = $1`,
     [slug],
+  );
+  return (mapRows(rows)[0] as Person | undefined) ?? null;
+}
+
+export async function getPersonById(id: string): Promise<Person | null> {
+  if (!uuidSchema.safeParse(id).success) return null;
+  const rows = await sql.query(
+    `select ${PERSON_COLUMNS} from people where id = $1`,
+    [id],
   );
   return (mapRows(rows)[0] as Person | undefined) ?? null;
 }

@@ -34,7 +34,7 @@ One function, pick(en, id, lang), returns the requested language if non-empty, o
 
 ## Key queries
 
-listPeople(lang, includeUnlisted=false), getPersonBySlug, listMemoriesForPerson, listPersonPhotos(personId) for the person-page deck (the first image of each published photo memory, one card per memory), getMemoryByShareId, listTimeline (grouped by year, newest first), search(q, personSlug, tagSlug), listApprovedGuestbook(personId), plus admin versions that include unpublished and pending rows. Search uses ILIKE on titles and bodies in both languages. With under 200 items no index is needed.
+listPeople(lang, includeUnlisted=false), getPersonBySlug, listMemoriesForPerson, listPersonPhotos(personId) for the person-page deck (the first image of each published photo memory, one card per memory), getMemoryByShareId, listTimeline (grouped by year, newest first), search(q, personSlug, tagSlug), listApprovedGuestbook(personId), plus admin versions that include unpublished and pending rows (adminGetPerson / getPersonById, adminGetMemory). Search uses ILIKE on titles and bodies in both languages. With under 200 items no index is needed.
 
 ## Authorization
 

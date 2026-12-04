@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { groupByYear } from "@/lib/memories/timeline";
 import { sql } from "./index";
 import { mapRows } from "./map";
 import { listMediaForMemory, type Media } from "./media";
@@ -28,6 +29,25 @@ export type Memory = {
 };
 
 export type MemoryWithMedia = Memory & { media: Media[] };
+
+// The Neon driver returns `date` columns as JS Date objects parsed in the
+// server's local zone, so read the calendar date back with local getters.
+function dateOnly(value: unknown): string {
+  if (value instanceof Date) {
+    const year = value.getFullYear();
+    const month = String(value.getMonth() + 1).padStart(2, "0");
+    const day = String(value.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+  return String(value);
+}
+
+function mapMemoryRows(rows: Record<string, unknown>[]): Memory[] {
+  return (mapRows(rows) as unknown as Memory[]).map((memory) => ({
+    ...memory,
+    occurredOn: dateOnly(memory.occurredOn),
+  }));
+}
 
 export type AdminMemory = MemoryWithMedia & {
   personIds: string[];
@@ -65,7 +85,7 @@ export async function listMemoriesForPerson(
      order by m.occurred_on desc, m.created_at desc`,
     [personId],
   );
-  return mapRows(rows) as Memory[];
+  return mapMemoryRows(rows);
 }
 
 export async function listPersonPhotos(
@@ -93,7 +113,7 @@ export async function listPersonPhotos(
     shareId: row.share_id,
     titleEn: row.title_en,
     titleId: row.title_id,
-    occurredOn: row.occurred_on,
+    occurredOn: dateOnly(row.occurred_on),
     datePrecision: row.date_precision,
     media: {
       id: row.media_id,
@@ -114,10 +134,58 @@ export async function getMemoryByShareId(
   const rows = await sql`
     select * from memories where share_id = ${shareId} and published = true
   `;
-  const memory = mapRows(rows)[0] as Memory | undefined;
+  const memory = mapMemoryRows(rows)[0];
   if (!memory) return null;
   const media = await listMediaForMemory(memory.id);
   return { ...memory, media };
+}
+
+export type MemoryPersonLink = {
+  id: string;
+  slug: string;
+  name: string;
+};
+
+export type MemoryTagLink = {
+  id: string;
+  slug: string;
+  labelEn: string | null;
+  labelId: string | null;
+};
+
+export type PublicMemory = MemoryWithMedia & {
+  people: MemoryPersonLink[];
+  tags: MemoryTagLink[];
+};
+
+export async function getPublicMemory(
+  shareId: string,
+): Promise<PublicMemory | null> {
+  if (!shareIdSchema.safeParse(shareId).success) return null;
+  const rows = await sql`
+    select * from memories where share_id = ${shareId} and published = true
+  `;
+  const memory = mapMemoryRows(rows)[0];
+  if (!memory) return null;
+
+  const [media, peopleRows, tagRows] = await Promise.all([
+    listMediaForMemory(memory.id),
+    sql`select p.id, p.slug, p.name from people p
+        join memory_people mp on mp.person_id = p.id
+        where mp.memory_id = ${memory.id}
+        order by p.name asc`,
+    sql`select t.id, t.slug, t.label_en, t.label_id from tags t
+        join memory_tags mt on mt.tag_id = t.id
+        where mt.memory_id = ${memory.id}
+        order by t.slug asc`,
+  ]);
+
+  return {
+    ...memory,
+    media,
+    people: mapRows(peopleRows) as MemoryPersonLink[],
+    tags: mapRows(tagRows) as MemoryTagLink[],
+  };
 }
 
 export async function listTimeline(): Promise<TimelineGroup[]> {
@@ -125,29 +193,41 @@ export async function listTimeline(): Promise<TimelineGroup[]> {
     `select * from memories where published = true
      order by occurred_on desc, created_at desc`,
   );
-  const memories = mapRows(rows) as Memory[];
-  const groups: TimelineGroup[] = [];
-  for (const memory of memories) {
-    const year = Number(memory.occurredOn.slice(0, 4));
-    const current = groups[groups.length - 1];
-    if (current && current.year === year) {
-      current.memories.push(memory);
-    } else {
-      groups.push({ year, memories: [memory] });
-    }
-  }
-  return groups;
+  return groupByYear(mapMemoryRows(rows));
+}
+
+export async function publicShareExists(shareId: string): Promise<boolean> {
+  if (!shareIdSchema.safeParse(shareId).success) return false;
+  const rows = await sql`
+    select 1 from memories where share_id = ${shareId} and published = true limit 1
+  `;
+  return rows.length > 0;
 }
 
 export async function searchMemories(
   query: string,
-  filters: { personSlug?: string; tagSlug?: string } = {},
+  filters: {
+    personSlug?: string;
+    tagSlug?: string;
+    limit?: number;
+    offset?: number;
+  } = {},
 ): Promise<Memory[]> {
   const trimmed = query.trim();
-  if (!trimmed) return [];
-  const pattern = `%${trimmed.replace(/[\\%_]/g, "\\$&")}%`;
   const personSlug = filters.personSlug ?? null;
   const tagSlug = filters.tagSlug ?? null;
+  if (!trimmed && !personSlug && !tagSlug) return [];
+  const pattern = trimmed
+    ? `%${trimmed.replace(/[\\%_]/g, "\\$&")}%`
+    : null;
+  const limit =
+    filters.limit !== undefined && Number.isInteger(filters.limit)
+      ? Math.min(100, Math.max(1, filters.limit))
+      : 20;
+  const offset =
+    filters.offset !== undefined && Number.isInteger(filters.offset)
+      ? Math.max(0, filters.offset)
+      : 0;
 
   const rows = await sql`
     select distinct m.* from memories m
@@ -157,27 +237,29 @@ export async function searchMemories(
     left join tags t on t.id = mt.tag_id
     where m.published = true
       and (
-        m.title_en ilike ${pattern} or m.title_id ilike ${pattern}
+        ${pattern}::text is null
+        or m.title_en ilike ${pattern} or m.title_id ilike ${pattern}
         or m.body_en ilike ${pattern} or m.body_id ilike ${pattern}
       )
       and (${personSlug}::text is null or p.slug = ${personSlug})
       and (${tagSlug}::text is null or t.slug = ${tagSlug})
     order by m.occurred_on desc, m.created_at desc
+    limit ${limit} offset ${offset}
   `;
-  return mapRows(rows) as Memory[];
+  return mapMemoryRows(rows);
 }
 
 export async function adminListMemories(): Promise<Memory[]> {
   const rows = await sql.query(
     `select * from memories order by occurred_on desc, created_at desc`,
   );
-  return mapRows(rows) as Memory[];
+  return mapMemoryRows(rows);
 }
 
 export async function adminGetMemory(id: string): Promise<AdminMemory | null> {
   if (!uuidSchema.safeParse(id).success) return null;
   const rows = await sql`select * from memories where id = ${id}`;
-  const memory = mapRows(rows)[0] as Memory | undefined;
+  const memory = mapMemoryRows(rows)[0];
   if (!memory) return null;
 
   const [media, peopleRows, tagRows] = await Promise.all([
@@ -196,9 +278,13 @@ export async function adminGetMemory(id: string): Promise<AdminMemory | null> {
 
 export async function createMemory(
   input: MemoryInput,
+  id?: string,
 ): Promise<{ id: string; shareId: string }> {
   const value = memoryInputSchema.parse(input);
-  const memoryId = randomUUID();
+  if (id !== undefined && !uuidSchema.safeParse(id).success) {
+    throw new Error("invalid memory id");
+  }
+  const memoryId = id ?? randomUUID();
   const shareId = newShareId();
   const mediaRows = value.media.map((row) => ({ id: randomUUID(), ...row }));
 
