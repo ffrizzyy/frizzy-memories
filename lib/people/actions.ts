@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createPerson, getPersonById, updatePerson } from "@/lib/db/people";
+import { createPerson, updatePerson } from "@/lib/db/people";
 import { personFormResult, type PersonFormState } from "@/lib/people/form";
 import { requireOwner, UnauthorizedError } from "@/lib/require-owner";
 
@@ -43,9 +43,7 @@ export async function savePerson(
     };
   }
 
-  // The cover picker arrives with the media work; preserve whatever is set.
-  const existing = result.id ? await getPersonById(result.id) : null;
-  const input = { ...result.input, coverMediaId: existing?.coverMediaId ?? null };
+  const input = result.input;
 
   if (result.id) {
     let updated;

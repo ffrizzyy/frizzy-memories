@@ -35,6 +35,40 @@ export type PersonCoverRow = {
   coverKey: string | null;
 };
 
+export type CoverCandidate = {
+  mediaId: string;
+  memoryId: string;
+  thumbKey: string;
+  altEn: string | null;
+  altId: string | null;
+  titleEn: string | null;
+  titleId: string | null;
+  published: boolean;
+};
+
+// Only published photo memories qualify as a public cover; the current cover is
+// kept selectable even if its memory was later unpublished, so saving the form
+// does not silently clear it.
+export async function listCoverCandidates(
+  personId: string,
+  currentCoverId: string | null,
+): Promise<CoverCandidate[]> {
+  if (!uuidSchema.safeParse(personId).success) return [];
+  const rows = await sql.query(
+    `select md.id as media_id, md.memory_id,
+            coalesce(md.thumb_key, md.storage_key) as thumb_key,
+            md.alt_en, md.alt_id, m.title_en, m.title_id, m.published
+     from media md
+     join memories m on m.id = md.memory_id
+     join memory_people mp on mp.memory_id = m.id
+     where mp.person_id = $1 and md.kind = 'image'
+       and (m.published = true or md.id = $2)
+     order by (md.id = $2) desc, m.occurred_on desc, md.sort asc, md.id asc`,
+    [personId, currentCoverId],
+  );
+  return mapRows(rows) as CoverCandidate[];
+}
+
 export async function listPeopleWithCover(): Promise<PersonCoverRow[]> {
   const rows = await sql.query(
     `select p.slug, p.name, p.relation_en, p.relation_id,

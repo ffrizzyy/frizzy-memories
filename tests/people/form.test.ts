@@ -100,4 +100,33 @@ describe("personFormResult", () => {
       expect(result.input.sort).toBe(3);
     }
   });
+
+  it("keeps a chosen cover and clears it for an empty value", () => {
+    const cover = "00000000-0000-4000-8000-000000000001";
+    const chosen = personFormResult(
+      form({ name: "Bude Sri", relationEn: "Aunt", coverMediaId: cover }),
+    );
+    expect(chosen.ok).toBe(true);
+    if (chosen.ok) expect(chosen.input.coverMediaId).toBe(cover);
+
+    const cleared = personFormResult(
+      form({ name: "Bude Sri", relationEn: "Aunt", coverMediaId: "" }),
+    );
+    expect(cleared.ok).toBe(true);
+    if (cleared.ok) expect(cleared.input.coverMediaId).toBeNull();
+  });
+
+  it("rejects a cover that is not a uuid", () => {
+    const result = personFormResult(
+      form({
+        name: "Bude Sri",
+        relationEn: "Aunt",
+        coverMediaId: "not-a-media-id",
+      }),
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.fieldErrors.coverMediaId).toBeDefined();
+    }
+  });
 });

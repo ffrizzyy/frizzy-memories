@@ -24,10 +24,15 @@ import {
   deletePerson,
   getPersonById,
   getPersonBySlug,
+  listCoverCandidates,
   listPeople,
+  updatePerson,
 } from "@/lib/db/people";
 import { createTag, deleteTag, updateTag } from "@/lib/db/tags";
 import { getAdminCounts } from "@/lib/db/stats";
+import { listMediaStorageKeys } from "@/lib/db/media";
+import { FakeStorageAdapter } from "@/lib/storage/fake";
+import { listOrphanKeys } from "@/lib/storage/orphans";
 
 // Runs only against the Neon dev branch: INTEGRATION_DB=1 pnpm test:db
 const enabled = process.env.INTEGRATION_DB === "1";
@@ -311,6 +316,95 @@ describe.skipIf(!enabled)("content-model integration (dev branch)", () => {
     },
     30_000,
   );
+
+  it("offers only published photo memories as cover candidates", async () => {
+    const person = await createPerson({
+      slug: `${marker}-cover`,
+      name: "Cover Person",
+      relationEn: "Friend",
+    });
+    const memoryId = randomUUID();
+    await createMemory(
+      {
+        type: "photo",
+        titleEn: `${marker} cover memory`,
+        occurredOn: "2020-01-02",
+        personIds: [person.id],
+        media: [
+          { kind: "image", storageKey: "seed/cover.jpg", altEn: "Cover" },
+        ],
+      },
+      memoryId,
+    );
+
+    try {
+      const media = (await adminGetMemory(memoryId))?.media[0];
+      expect(media).toBeDefined();
+      if (!media) return;
+
+      const published = await listCoverCandidates(person.id, null);
+      expect(published.map((candidate) => candidate.mediaId)).toContain(
+        media.id,
+      );
+
+      // Keep the media row: updateMemory would replace it with a new id.
+      await sql`update memories set published = false where id = ${memoryId}`;
+
+      expect(await listCoverCandidates(person.id, null)).toHaveLength(0);
+      const withCurrent = await listCoverCandidates(person.id, media.id);
+      expect(withCurrent.map((candidate) => candidate.mediaId)).toEqual([
+        media.id,
+      ]);
+
+      const saved = await updatePerson(person.id, {
+        slug: person.slug,
+        name: person.name,
+        relationEn: "Friend",
+        coverMediaId: media.id,
+      });
+      expect(saved?.coverMediaId).toBe(media.id);
+    } finally {
+      await sql`update people set cover_media_id = null where id = ${person.id}`;
+      await deleteMemory(memoryId);
+      await deletePerson(person.id);
+    }
+  }, 30_000);
+
+  it("differs bucket objects against media rows", async () => {
+    const memoryId = randomUUID();
+    await createMemory(
+      {
+        type: "photo",
+        titleEn: `${marker} sweep`,
+        occurredOn: "2022-02-02",
+        media: [
+          {
+            kind: "image",
+            storageKey: `images/${memoryId}/${randomUUID()}.jpg`,
+            thumbKey: `thumbs/${memoryId}/${randomUUID()}.jpg`,
+            altEn: "Sweep",
+          },
+        ],
+      },
+      memoryId,
+    );
+
+    try {
+      const known = await listMediaStorageKeys();
+      expect(known.length).toBeGreaterThan(0);
+
+      const storage = new FakeStorageAdapter();
+      for (const key of known) {
+        storage.recordUpload(key, 10, "image/jpeg");
+      }
+      const orphan = `images/${randomUUID()}/${randomUUID()}.jpg`;
+      storage.recordUpload(orphan, 10, "image/jpeg");
+
+      expect(await listOrphanKeys(storage, known)).toEqual([orphan]);
+    } finally {
+      await deleteMemory(memoryId);
+    }
+  }, 30_000);
 
   it("searches both languages and filters by person", async () => {
     const person = await createPerson({

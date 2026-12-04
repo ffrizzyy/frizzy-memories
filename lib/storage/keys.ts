@@ -18,6 +18,20 @@ export function thumbKey(memoryId: string, fileId: string): string {
   return `thumbs/${assertUuid(memoryId, "memoryId")}/${assertUuid(fileId, "fileId")}.jpg`;
 }
 
+const UUID_PATTERN =
+  "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const MEDIA_KEY_PATTERN = new RegExp(
+  `^(?:(?:images|thumbs)/${UUID_PATTERN}/${UUID_PATTERN}\\.jpg` +
+    `|audio/${UUID_PATTERN}/${UUID_PATTERN}\\.(?:${AUDIO_EXTENSIONS.join("|")}))$`,
+  "i",
+);
+
+// Guards owner-triggered orphan deletion: only keys this app could have
+// written may be removed from the bucket.
+export function isMediaKey(key: string): boolean {
+  return MEDIA_KEY_PATTERN.test(key);
+}
+
 export function audioKey(
   memoryId: string,
   fileId: string,

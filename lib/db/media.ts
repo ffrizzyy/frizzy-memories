@@ -33,3 +33,17 @@ export async function listMediaForMemory(memoryId: string): Promise<Media[]> {
   );
   return mapRows(rows) as Media[];
 }
+
+// Every bucket key that a media row still references, used by the orphan scan.
+export async function listMediaStorageKeys(): Promise<string[]> {
+  const rows = await sql.query(
+    "select storage_key, thumb_key from media where storage_key is not null",
+  );
+  const keys: string[] = [];
+  for (const row of rows) {
+    for (const key of [row.storage_key, row.thumb_key]) {
+      if (typeof key === "string" && key.length > 0) keys.push(key);
+    }
+  }
+  return keys;
+}

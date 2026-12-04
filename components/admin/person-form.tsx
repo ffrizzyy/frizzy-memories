@@ -15,7 +15,19 @@ import {
   type PersonFormState,
 } from "@/lib/people/form";
 
-export function PersonForm({ person }: { person?: Person }) {
+export type CoverOption = {
+  id: string;
+  url: string;
+  label: string;
+};
+
+export function PersonForm({
+  person,
+  coverCandidates = [],
+}: {
+  person?: Person;
+  coverCandidates?: CoverOption[];
+}) {
   const [state, formAction, pending] = useActionState<
     PersonFormState,
     FormData
@@ -104,6 +116,60 @@ export function PersonForm({ person }: { person?: Person }) {
             />
           </Field>
         </div>
+      </section>
+
+      <section className={cardClass}>
+        <SectionTitle
+          title="Cover photo"
+          hint="The thumbnail on the landing carousel. Only listed people with a cover appear there."
+        />
+        {coverCandidates.length === 0 ? (
+          <p className="text-sm text-[var(--text-muted)]">
+            {person
+              ? "No published photo memories for this person yet. Add one to pick a cover."
+              : "Save this person first, then add a photo memory to choose a cover."}
+          </p>
+        ) : (
+          <fieldset className="flex flex-col gap-[var(--space-2)]">
+            <legend className="sr-only">Cover photo</legend>
+            <div className="grid grid-cols-2 gap-[var(--space-2)] sm:grid-cols-4">
+              <label className="flex cursor-pointer flex-col items-center gap-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--text-muted)]/30 p-[var(--space-2)] text-xs has-[:checked]:border-[var(--accent)]">
+                <input
+                  type="radio"
+                  name="coverMediaId"
+                  value=""
+                  defaultChecked={!person?.coverMediaId}
+                  className="h-4 w-4 accent-[var(--accent)]"
+                />
+                No cover
+              </label>
+              {coverCandidates.map((option) => (
+                <label
+                  key={option.id}
+                  className="flex cursor-pointer flex-col items-center gap-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--text-muted)]/30 p-[var(--space-2)] has-[:checked]:border-[var(--accent)]"
+                >
+                  <input
+                    type="radio"
+                    name="coverMediaId"
+                    value={option.id}
+                    defaultChecked={person?.coverMediaId === option.id}
+                    className="h-4 w-4 accent-[var(--accent)]"
+                  />
+                  {/* eslint-disable-next-line @next/next/no-img-element -- remote bucket thumbs, not next/image assets */}
+                  <img
+                    src={option.url}
+                    alt=""
+                    loading="lazy"
+                    className="h-20 w-full rounded-[var(--radius-sm)] object-cover"
+                  />
+                  <span className="line-clamp-1 w-full text-center text-xs text-[var(--text-muted)]">
+                    {option.label}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
       </section>
 
       <section className={cardClass}>

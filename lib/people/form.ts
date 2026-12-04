@@ -31,6 +31,12 @@ export function personFormResult(formData: FormData): PersonFormResult {
       ? Number(sortRaw)
       : 0;
 
+  const coverRaw = formData.get("coverMediaId");
+  const coverMediaId =
+    typeof coverRaw === "string" && coverRaw.trim() !== ""
+      ? coverRaw.trim()
+      : null;
+
   const parsed = personInputSchema.safeParse({
     slug,
     name,
@@ -38,6 +44,7 @@ export function personFormResult(formData: FormData): PersonFormResult {
     relationId: text(formData, "relationId"),
     introEn: text(formData, "introEn"),
     introId: text(formData, "introId"),
+    coverMediaId,
     unlisted: formData.get("unlisted") === "on",
     sort: Number.isInteger(sort) ? sort : Number.NaN,
   });

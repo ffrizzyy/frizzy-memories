@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { SectionTitle, cardClass } from "@/components/admin/form";
+import { StorageCleanup } from "@/components/admin/storage-cleanup";
 import { getAdminCounts } from "@/lib/db/stats";
 import { neonStorageFromEnv } from "@/lib/storage/neon";
 import {
@@ -123,6 +124,7 @@ async function DashboardOverview() {
                 cleanup.
               </p>
             )}
+            <StorageCleanup />
           </>
         ) : (
           <p className="text-sm text-[var(--text-muted)]">
