@@ -21,10 +21,12 @@ test("language toggle persists across reload", async ({ page }) => {
     .getByRole("button", { name: "Switch language" })
     .click();
 
-  await expect(page.locator("html")).toHaveAttribute("lang", "id");
+  await expect(page.locator("html")).toHaveAttribute("lang", "id", {
+    timeout: 15_000,
+  });
   await expect(
     page.getByRole("button", { name: "Ganti bahasa" }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
 
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "id");

@@ -15,6 +15,23 @@ const eslintConfig = defineConfig([
     // Pre-Next.js source files kept only as reference for the public-site spec.
     "spec/**",
   ]),
+  {
+    // React Bits sources are vendored verbatim (bar data/prop adaptation) and
+    // measure refs synchronously during render for their WebGL layout. Keep
+    // them close to upstream instead of rewriting their render model.
+    files: [
+      "components/landing/hyperspeed.tsx",
+      "components/landing/reflective-card.tsx",
+      "components/landing/warp-text.tsx",
+      "components/landing/circular-carousel.tsx",
+      "components/landing/card-swap.tsx",
+    ],
+    rules: {
+      "react-hooks/refs": "off",
+      "react-hooks/set-state-in-effect": "off",
+      "prefer-const": "off",
+    },
+  },
 ]);
 
 export default eslintConfig;

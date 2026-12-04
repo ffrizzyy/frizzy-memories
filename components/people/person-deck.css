@@ -1,0 +1,94 @@
+.person-deck {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.person-deck-stage {
+  height: min(420px, 62dvh);
+  margin-inline: auto;
+  width: 100%;
+  max-width: 720px;
+}
+
+.person-deck-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.person-deck-media {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--swap-badge);
+}
+
+.person-deck-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.person-deck-caption {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 18px 14px;
+  background: var(--swap-tile);
+  color: var(--swap-ink);
+}
+
+.person-deck-date {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+
+.person-deck-title {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.person-deck-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.person-deck-toggle {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition:
+    color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease;
+}
+
+.person-deck-toggle:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.person-deck-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.person-deck-hint {
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-muted);
+}

@@ -53,7 +53,7 @@ Vitest: YouTube id parser (valid and hostile inputs), limits, key builder. Playw
 
 ## Open questions
 
-Resolved 2026-12-04: presigned PUT from the browser works through the bucket's default CORS rule, and public reads work over HTTPS with the stored `Cache-Control`, so the function-upload fallback is not needed. Egress behavior at the 5 GB budget is still unmeasured; the 4.5 GB upload block stays in place.
+Resolved 2026-12-04: presigned PUT from the browser works through the bucket's default CORS rule, and public reads work over HTTPS with the stored `Cache-Control`, so the function-upload fallback is not needed. The CORS rule is now restricted to `https://frizzy.my.id` and `http://localhost:3000` (GET/HEAD/PUT, `content-type` and `cache-control`); a foreign-origin preflight gets 403. Egress behavior at the 5 GB budget is still unmeasured; the 4.5 GB upload block stays in place.
 
 ## Tasks
 

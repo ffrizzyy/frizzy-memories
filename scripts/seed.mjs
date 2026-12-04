@@ -30,6 +30,7 @@ const SHARE_IDS = [
   "seedmemorycc",
   "seedmemorydd",
   "seedmemoryee",
+  "seedmemoryff",
 ];
 
 const people = [
@@ -80,24 +81,24 @@ const memories = [
     media: [
       {
         kind: "image",
-        storageKey: "seed/beach-1.jpg",
-        thumbKey: "seed/beach-1-thumb.jpg",
+        storageKey: "/seed/beach-1.jpg",
+        thumbKey: "/seed/beach-1-thumb.jpg",
         altEn: "Waves washing over bare feet",
         altId: "Ombak menyapu kaki telanjang",
         width: 1600,
         height: 1067,
-        bytes: 412000,
+        bytes: 266790,
         sort: 0,
       },
       {
         kind: "image",
-        storageKey: "seed/beach-2.jpg",
-        thumbKey: "seed/beach-2-thumb.jpg",
+        storageKey: "/seed/beach-2.jpg",
+        thumbKey: "/seed/beach-2-thumb.jpg",
         altEn: "Sunset behind two silhouettes",
         altId: "Matahari terbenam di belakang dua siluet",
         width: 1600,
         height: 1067,
-        bytes: 388000,
+        bytes: 134148,
         sort: 1,
       },
     ],
@@ -116,13 +117,38 @@ const memories = [
     media: [
       {
         kind: "image",
-        storageKey: "seed/house.jpg",
-        thumbKey: "seed/house-thumb.jpg",
+        storageKey: "/seed/house.jpg",
+        thumbKey: "/seed/house-thumb.jpg",
         altEn: "White house with a mango tree",
         altId: "Rumah putih dengan pohon mangga",
-        width: 1200,
-        height: 800,
-        bytes: 250000,
+        width: 1600,
+        height: 1067,
+        bytes: 357069,
+        sort: 0,
+      },
+    ],
+  },
+  {
+    shareId: SHARE_IDS[5],
+    type: "photo",
+    titleEn: "Night market snacks",
+    titleId: "Jajanan pasar malam",
+    bodyEn: "We ate too much and stayed until the lights went out.",
+    bodyId: "Kami makan terlalu banyak dan tinggal sampai lampunya padam.",
+    occurredOn: "2022-02-11",
+    datePrecision: "day",
+    personSlugs: ["seed-rangga"],
+    tagSlugs: [],
+    media: [
+      {
+        kind: "image",
+        storageKey: "/seed/night-market.jpg",
+        thumbKey: "/seed/night-market-thumb.jpg",
+        altEn: "Night market food stalls glowing under string lights",
+        altId: "Kedai makanan pasar malam bersinar di bawah lampu",
+        width: 1600,
+        height: 1067,
+        bytes: 283284,
         sort: 0,
       },
     ],
@@ -162,9 +188,9 @@ const memories = [
     media: [
       {
         kind: "audio",
-        storageKey: "seed/hum.m4a",
+        storageKey: "/seed/hum.m4a",
         durationS: 34.5,
-        bytes: 280000,
+        bytes: 12792,
         altEn: "Humming recording",
         altId: "Rekaman bersenandung",
         sort: 0,
@@ -227,6 +253,8 @@ for (const tag of tags) {
   tagIds.set(tag.slug, rows[0].id);
 }
 
+const coverByPerson = new Map();
+
 for (const memory of memories) {
   const memoryId = randomUUID();
   await sql`
@@ -246,16 +274,27 @@ for (const memory of memories) {
       values (${memoryId}, ${tagIds.get(tagSlug)})`;
   }
   for (const row of memory.media) {
+    const mediaId = randomUUID();
     await sql`
       insert into media
         (id, memory_id, kind, storage_key, thumb_key, youtube_id,
          width, height, bytes, duration_s, alt_en, alt_id, sort)
-      values (${randomUUID()}, ${memoryId}, ${row.kind},
+      values (${mediaId}, ${memoryId}, ${row.kind},
         ${row.storageKey ?? null}, ${row.thumbKey ?? null},
         ${row.youtubeId ?? null}, ${row.width ?? null}, ${row.height ?? null},
         ${row.bytes ?? null}, ${row.durationS ?? null},
         ${row.altEn ?? null}, ${row.altId ?? null}, ${row.sort ?? 0})`;
+    if (row.kind === "image" && memory.type === "photo") {
+      for (const personSlug of memory.personSlugs) {
+        coverByPerson.set(personSlug, mediaId);
+      }
+    }
   }
+}
+
+for (const [personSlug, mediaId] of coverByPerson) {
+  await sql`update people set cover_media_id = ${mediaId}
+    where id = ${personIds.get(personSlug)}`;
 }
 
 for (const entry of guestbook) {
