@@ -551,15 +551,20 @@ const WarpText = ({
       }
       if (disposed || contextLost || version !== rasterVersion) return;
 
-      const rect = container.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
+      // Layout size, not getBoundingClientRect: the layer's enter/exit
+      // animation scales this subtree, and a transformed rect would size the
+      // canvas to that transient scale (80% of the stage, or 135% on the way
+      // back), leaving the text offset and clipped.
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (width <= 0 || height <= 0) return;
 
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       lastInk = window.getComputedStyle(container).color;
       const raster = buildTextCanvas({
         container,
-        width: rect.width,
-        height: rect.height,
+        width,
+        height,
         dpr,
         props: propsRef.current
       });
@@ -572,11 +577,16 @@ const WarpText = ({
 
     const resize = () => {
       if (disposed || contextLost) return;
-      const rect = container.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (width <= 0 || height <= 0) return;
 
       renderer.dpr = Math.min(window.devicePixelRatio || 1, 2);
-      renderer.setSize(rect.width, rect.height);
+      renderer.setSize(width, height);
+      // setSize writes px styles; pin the element back to the container so it
+      // is never offset by a transformed measurement.
+      canvas.style.width = '100%';
+      canvas.style.height = '100%';
       program.uniforms.uResolution.value[0] = gl.drawingBufferWidth;
       program.uniforms.uResolution.value[1] = gl.drawingBufferHeight;
       renderOnce();

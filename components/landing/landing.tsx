@@ -17,6 +17,7 @@ type Stage = 0 | 1 | 2;
 const STAGE_COUNT = 3;
 const JUMP_MS = 1100; // input lock + warp-speed burst on every stage change
 const REDUCED_JUMP_MS = 300;
+const OPEN_MS = 620; // card-to-page zoom and warp burst before the route changes
 const HOLD_MS = 350; // a press longer than this is a "hold to boost", not a click
 const INTERACTIVE = 'button, a, input, select, textarea, [role="region"]';
 
@@ -45,11 +46,13 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
   const [dir, setDir] = useState<'forward' | 'back'>('forward');
   const [jumping, setJumping] = useState(false);
   const [holding, setHolding] = useState(false);
+  const [opening, setOpening] = useState(false);
 
   const stageRef = useRef<Stage>(0);
   const lockRef = useRef(0);
   const pressRef = useRef(0);
   const holdTimer = useRef(0);
+  const openingRef = useRef(false);
   const frontRef = useRef(0); // index of the carousel card currently in front
   const timers = useRef<number[]>([]);
 
@@ -62,6 +65,7 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
 
   const goTo = useCallback(
     (to: number) => {
+      if (openingRef.current) return;
       const from = stageRef.current;
       if (to === from || to < 0 || to >= STAGE_COUNT) return;
       const now = performance.now();
@@ -159,7 +163,15 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
   };
 
   const open = (slug: string) => {
-    router.push(`/people/${encodeURIComponent(slug)}`);
+    if (openingRef.current) return;
+    openingRef.current = true;
+    const href = `/people/${encodeURIComponent(slug)}`;
+    if (reduce) {
+      router.push(href);
+      return;
+    }
+    setOpening(true);
+    timers.current.push(window.setTimeout(() => router.push(href), OPEN_MS));
   };
 
   const items: CircularCarouselItem[] = carousel.map((entry) => ({
@@ -176,6 +188,7 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
     <div
       className="landing theme-cosmic"
       data-dir={dir}
+      data-opening={opening ? '' : undefined}
       data-reduce={reduce ? '' : undefined}
       onPointerDown={(event) => {
         pressRef.current = performance.now();
@@ -230,7 +243,7 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
           headColors={['#03b3c3', '#0e5ea5', '#324555']}
           poleColors={['#03b3c3']}
           interactive
-          boosting={!reduce && (jumping || holding)}
+          boosting={!reduce && (jumping || holding || opening)}
         />
       </div>
 

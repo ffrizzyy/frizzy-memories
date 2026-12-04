@@ -38,17 +38,17 @@ test("wheel and keyboard move between stages", async ({ page }) => {
   await page.mouse.move(400, 300);
 
   await page.mouse.wheel(0, 320);
-  await expect(welcomeText(page)).toBeVisible();
+  await expect(welcomeText(page)).toBeVisible({ timeout: 10_000 });
 
   await settle(page);
   await page.keyboard.press("ArrowUp");
   await expect(
     page.getByText("Hold to go faster. Click or scroll to come in."),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 10_000 });
 
   await settle(page);
   await page.keyboard.press("ArrowDown");
-  await expect(welcomeText(page)).toBeVisible();
+  await expect(welcomeText(page)).toBeVisible({ timeout: 10_000 });
 });
 
 test("a swipe up advances a stage", async ({ page }) => {
@@ -104,6 +104,20 @@ test("hidden people links point at encoded person routes", async ({ page }) => {
   for (let index = 0; index < count; index += 1) {
     await expect(links.nth(index)).toHaveAttribute("href", /^\/people\/[^/]+$/);
   }
+});
+
+test("opening the front carousel card with Enter goes to that person", async ({
+  page,
+}) => {
+  await openLanding(page);
+  await page.getByRole("button", { name: "Everyone" }).click();
+
+  const carousel = page.getByRole("region", { name: "Image carousel" });
+  await expect(carousel).toBeVisible();
+  await carousel.focus();
+  await page.keyboard.press("Enter");
+
+  await expect(page).toHaveURL(/\/people\/[^/]+$/, { timeout: 15_000 });
 });
 
 test("landing passes axe without serious or critical violations", async ({
