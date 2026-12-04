@@ -3,7 +3,11 @@
 // a Google session). Mirrors lib/db/memories.ts#createMemory, lib/storage/keys
 // and lib/media/limits. Dry-run by default; pass --commit to write.
 //
-// Usage:
+// Quick mode — photo + person name, everything else derived:
+//   pnpm memory:add --photo ./baby.jpg --person "Aim Culun" --commit
+//   pnpm memory:add --photo a.jpg --photo b.jpg --person aim --date 2014 --tags family,baby
+//
+// Manifest mode:
 //   pnpm memory:add path/to/manifest.json [--commit] [--base https://frizzy.my.id]
 //
 // Manifest:
@@ -68,32 +72,134 @@ function checkDate(occurredOn, precision) {
   }
 }
 
+function slugify(value) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+function parseQuickDate(value) {
+  if (/^\d{4}$/.test(value)) return { occurredOn: `${value}-01-01`, datePrecision: "year" };
+  if (/^\d{4}-\d{2}$/.test(value)) return { occurredOn: `${value}-01`, datePrecision: "month" };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return { occurredOn: value, datePrecision: "day" };
+  fail("--date must be YYYY, YYYY-MM or YYYY-MM-DD");
+}
+
+async function quickManifest(flags) {
+  const name = (flags.person ?? "").trim();
+  if (!name) fail("quick mode needs --person <name>");
+  const slug = slugify(name);
+  if (!slug) fail("could not derive a slug from --person; use letters/numbers");
+
+  const sql = neon(process.env.DATABASE_URL);
+  const existing = await sql`
+    select id, slug, name from people
+    where lower(name) = lower(${name}) or slug = ${slug}
+    limit 1`;
+  const person = existing[0] ?? null;
+
+  let occurredOn;
+  let datePrecision;
+  if (flags.date) {
+    ({ occurredOn, datePrecision } = parseQuickDate(flags.date));
+  } else {
+    const firstPath = path.resolve(flags.photo[0]);
+    const meta = readJpegMeta(await readFile(firstPath));
+    if (!meta.date) {
+      fail(
+        `no EXIF date in ${path.basename(firstPath)}; pass --date YYYY (or YYYY-MM / YYYY-MM-DD)`,
+      );
+    }
+    occurredOn = meta.date;
+    datePrecision = "day";
+  }
+
+  const tagSlugs = (flags.tags ?? "family")
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+  const altEn = flags.alt ?? `Photo of ${name}`;
+
+  return {
+    type: "photo",
+    titleEn: flags.title ?? `${name} · ${occurredOn.slice(0, 4)}`,
+    bodyEn: flags.body ?? null,
+    occurredOn,
+    datePrecision,
+    published: true,
+    people: [
+      {
+        slug: person?.slug ?? slug,
+        name: person?.name ?? name,
+        relationEn: flags["relation-en"] ?? "Family",
+        relationId: flags["relation-id"] ?? "Keluarga",
+      },
+    ],
+    tags: tagSlugs.map((tagSlug) => ({ slug: tagSlug })),
+    media: flags.photo.map((file) => ({
+      file,
+      altEn,
+      altId: `Foto ${name}`,
+    })),
+  };
+}
+
 // --- JPEG metadata (dimensions + EXIF orientation) -------------------------
 
 const SOF_MARKERS = new Set([
   0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf,
 ]);
 
-function exifOrientation(buf, tiff) {
+function exifDateToIso(value) {
+  const match = /^(\d{4}):(\d{2}):(\d{2})/.exec(value);
+  if (!match) return null;
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+  return `${match[1]}-${match[2]}-${match[3]}`;
+}
+
+function exifData(buf, tiff) {
+  const result = { orientation: 1, date: null };
   try {
     const little = buf.toString("latin1", tiff, tiff + 2) === "II";
     const u16 = (o) => (little ? buf.readUInt16LE(o) : buf.readUInt16BE(o));
     const u32 = (o) => (little ? buf.readUInt32LE(o) : buf.readUInt32BE(o));
-    if (u16(tiff + 2) !== 42) return 1;
-    const ifd0 = tiff + u32(tiff + 4);
-    const count = u16(ifd0);
-    for (let i = 0; i < count; i += 1) {
-      const entry = ifd0 + 2 + i * 12;
-      if (entry + 12 > buf.length) return 1;
-      if (u16(entry) === 0x0112) {
-        const value = u16(entry + 8);
-        return value >= 1 && value <= 8 ? value : 1;
+    if (u16(tiff + 2) !== 42) return result;
+    const readAscii = (entry) => {
+      const count = u32(entry + 4);
+      if (count < 5) return "";
+      const start = tiff + u32(entry + 8);
+      return buf.toString("latin1", start, Math.min(start + count, buf.length));
+    };
+    const walk = (offset) => {
+      if (!Number.isFinite(offset) || offset + 2 > buf.length) return null;
+      const entries = u16(offset);
+      let sub = null;
+      for (let i = 0; i < entries; i += 1) {
+        const entry = offset + 2 + i * 12;
+        if (entry + 12 > buf.length) break;
+        const tag = u16(entry);
+        if (tag === 0x0112) {
+          const orientation = u16(entry + 8);
+          if (orientation >= 1 && orientation <= 8) result.orientation = orientation;
+        } else if (tag === 0x0132 || tag === 0x9003 || tag === 0x9004) {
+          const date = exifDateToIso(readAscii(entry).trim());
+          if (date && !result.date) result.date = date;
+        } else if (tag === 0x8769) {
+          sub = tiff + u32(entry + 8);
+        }
       }
-    }
+      return sub;
+    };
+    const sub = walk(tiff + u32(tiff + 4));
+    if (sub) walk(sub);
   } catch {
-    // Malformed EXIF: fall back to unrotated dimensions.
+    // Malformed EXIF: fall back to unrotated dimensions and no date.
   }
-  return 1;
+  return result;
 }
 
 function readJpegMeta(buf) {
@@ -103,7 +209,7 @@ function readJpegMeta(buf) {
   let offset = 2;
   let width = null;
   let height = null;
-  let orientation = 1;
+  let exif = { orientation: 1, date: null };
   while (offset + 4 <= buf.length) {
     if (buf[offset] !== 0xff) {
       offset += 1;
@@ -118,17 +224,17 @@ function readJpegMeta(buf) {
     if (length < 2) break;
     const data = offset + 2;
     if (marker === 0xe1 && buf.toString("latin1", data, data + 6) === "Exif\0\0") {
-      orientation = exifOrientation(buf, data + 6);
+      exif = exifData(buf, data + 6);
     } else if (SOF_MARKERS.has(marker) && data + 5 <= buf.length) {
       height = buf.readUInt16BE(data + 1);
       width = buf.readUInt16BE(data + 3);
     }
     offset += length;
   }
-  if (orientation >= 5) {
+  if (exif.orientation >= 5) {
     [width, height] = [height, width];
   }
-  return { width, height };
+  return { width, height, date: exif.date };
 }
 
 // --- storage ----------------------------------------------------------------
@@ -173,18 +279,60 @@ async function deleteObject(storage, key) {
 
 async function main() {
   const args = process.argv.slice(2);
-  const manifestPath = args.find((arg) => !arg.startsWith("--"));
-  const commit = args.includes("--commit");
-  const baseIndex = args.indexOf("--base");
-  const base = baseIndex !== -1 ? args[baseIndex + 1] : "https://frizzy.my.id";
-  if (!manifestPath) fail("pass a manifest JSON path (see header of this file)");
+  const valuedFlags = new Set([
+    "photo",
+    "person",
+    "date",
+    "title",
+    "body",
+    "tags",
+    "alt",
+    "relation-en",
+    "relation-id",
+    "base",
+  ]);
+  const flags = { photo: [] };
+  let manifestPath = null;
+  let commit = false;
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === "--commit") {
+      commit = true;
+      continue;
+    }
+    if (arg.startsWith("--")) {
+      const key = arg.slice(2);
+      if (!valuedFlags.has(key)) fail(`unknown flag ${arg}`);
+      const value = args[i + 1];
+      if (value === undefined) fail(`${arg} needs a value`);
+      i += 1;
+      if (key === "photo") flags.photo.push(value);
+      else flags[key] = value;
+      continue;
+    }
+    if (manifestPath) fail("pass a single manifest path");
+    manifestPath = arg;
+  }
+  if (manifestPath && flags.photo.length > 0) {
+    fail("pass either a manifest path or --photo flags, not both");
+  }
+  const base = flags.base ?? "https://frizzy.my.id";
 
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl?.startsWith("postgres")) fail("DATABASE_URL must be a postgres URL");
 
-  const manifestFile = path.resolve(manifestPath);
-  const manifest = JSON.parse(await readFile(manifestFile, "utf8"));
-  const rootDir = path.dirname(manifestFile);
+  let manifest;
+  let rootDir;
+  if (manifestPath) {
+    const manifestFile = path.resolve(manifestPath);
+    manifest = JSON.parse(await readFile(manifestFile, "utf8"));
+    rootDir = path.dirname(manifestFile);
+  } else if (flags.photo.length > 0) {
+    manifest = await quickManifest(flags);
+    rootDir = process.cwd();
+  } else {
+    fail("pass a manifest path, or --photo <file> --person <name> for quick mode");
+  }
 
   const titleEn = text(manifest.titleEn, "titleEn");
   const titleId = text(manifest.titleId, "titleId");
@@ -264,7 +412,7 @@ async function main() {
     titleId,
     occurredOn: manifest.occurredOn,
     datePrecision,
-    people: people.map((person) => person.slug),
+    people: people.map((person) => ({ slug: person.slug, name: person.name })),
     tags: tags.map((tag) => tag.slug),
     images: media.map((item, index) => ({
       file: path.basename(item.file),
