@@ -1,7 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { sql } from "@/lib/db";
 import {
+  adminListGuestbook,
+  cleanupGuestbookPrivacy,
   createGuestbookEntry,
+  deleteGuestbookEntry,
   listApprovedGuestbook,
   setGuestbookStatus,
 } from "@/lib/db/guestbook";
@@ -11,16 +15,19 @@ import {
   deleteMemory,
   getMemoryByShareId,
   listPersonPhotos,
+  publicShareExists,
   searchMemories,
   updateMemory,
 } from "@/lib/db/memories";
 import {
   createPerson,
   deletePerson,
+  getPersonById,
   getPersonBySlug,
   listPeople,
 } from "@/lib/db/people";
-import { createTag, deleteTag } from "@/lib/db/tags";
+import { createTag, deleteTag, updateTag } from "@/lib/db/tags";
+import { getAdminCounts } from "@/lib/db/stats";
 
 // Runs only against the Neon dev branch: INTEGRATION_DB=1 pnpm test:db
 const enabled = process.env.INTEGRATION_DB === "1";
@@ -35,8 +42,7 @@ describe.skipIf(!enabled)("content-model integration (dev branch)", () => {
     await sql`delete from people where slug like ${`${marker}%`}`;
   });
 
-  it("hides unlisted people from listPeople but returns them by slug", async () => {
-    const listed = await createPerson({
+  it("hides unlisted people from listPeople but returns them by slug", async () => {    const listed = await createPerson({
       slug: `${marker}-listed`,
       name: "Listed Person",
       relationEn: "Friend",
@@ -57,9 +63,33 @@ describe.skipIf(!enabled)("content-model integration (dev branch)", () => {
       expect(allSlugs).toContain(unlisted.slug);
 
       expect((await getPersonBySlug(unlisted.slug))?.id).toBe(unlisted.id);
+      expect((await getPersonById(listed.id))?.slug).toBe(listed.slug);
+      expect(await getPersonById("not-a-uuid")).toBeNull();
     } finally {
       await deletePerson(listed.id);
       await deletePerson(unlisted.id);
+    }
+  });
+
+  it("renames a tag by id and rejects an invalid id", async () => {
+    const tag = await createTag({
+      slug: `${marker}-rename`,
+      labelEn: "Before",
+    });
+    try {
+      const updated = await updateTag(tag.id, {
+        slug: `${marker}-renamed`,
+        labelEn: "After",
+        labelId: "Sesudah",
+      });
+      expect(updated?.slug).toBe(`${marker}-renamed`);
+      expect(updated?.labelEn).toBe("After");
+      expect(updated?.labelId).toBe("Sesudah");
+      expect(
+        await updateTag("not-a-uuid", { slug: `${marker}-x`, labelEn: "X" }),
+      ).toBeNull();
+    } finally {
+      await deleteTag(tag.id);
     }
   });
 
@@ -89,10 +119,104 @@ describe.skipIf(!enabled)("content-model integration (dev branch)", () => {
 
       await setGuestbookStatus(entry.id, "rejected");
       expect(await listApprovedGuestbook(person.id)).toHaveLength(0);
+
+      expect(await deleteGuestbookEntry(entry.id)).toBe(true);
+      entryId = "";
+      expect(
+        (await adminListGuestbook()).map((row) => row.id),
+      ).not.toContain(entry.id);
+      expect(await deleteGuestbookEntry("not-a-uuid")).toBe(false);
     } finally {
       if (entryId) {
         await sql`delete from guestbook where id = ${entryId}`;
       }
+      await deletePerson(person.id);
+    }
+  });
+
+  it("clears old rate events and stale guestbook hashes", async () => {
+    const person = await createPerson({
+      slug: `${marker}-cleanup`,
+      name: "Cleanup Host",
+      relationEn: "Friend",
+    });
+    const old = new Date(Date.now() - 40 * 24 * 60 * 60 * 1_000).toISOString();
+    const recent = new Date(
+      Date.now() - 1 * 24 * 60 * 60 * 1_000,
+    ).toISOString();
+
+    const oldRows = (await sql`
+      insert into guestbook (person_id, name, message, status, ip_hash, created_at)
+      values (${person.id}, ${`${marker} Old`}, 'Old message', 'pending',
+        'old-hash', ${old}::timestamptz)
+      returning id`) as { id: string }[];
+    const rejectedRows = (await sql`
+      insert into guestbook (person_id, name, message, status, ip_hash, created_at)
+      values (${person.id}, ${`${marker} Rejected`}, 'Rejected message',
+        'rejected', 'rejected-hash', ${recent}::timestamptz)
+      returning id`) as { id: string }[];
+    const keptRows = (await sql`
+      insert into guestbook (person_id, name, message, status, ip_hash, created_at)
+      values (${person.id}, ${`${marker} Kept`}, 'Kept message',
+        'approved', 'kept-hash', ${recent}::timestamptz)
+      returning id`) as { id: string }[];
+
+    await sql`
+      insert into rate_events (ip_hash, scope, created_at)
+      values ('cleanup-test', 'guestbook', ${old}::timestamptz)`;
+
+    const ids = [oldRows[0].id, rejectedRows[0].id, keptRows[0].id];
+    try {
+      const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1_000);
+      const result = await cleanupGuestbookPrivacy(cutoff);
+      expect(result.rateEventsDeleted).toBeGreaterThanOrEqual(1);
+      expect(result.hashesCleared).toBeGreaterThanOrEqual(2);
+
+      const rows = (await sql`
+        select id, ip_hash from guestbook
+        where id = any(${ids}::uuid[])`) as { id: string; ip_hash: string }[];
+      const hashes = new Map(rows.map((row) => [row.id, row.ip_hash]));
+      expect(hashes.get(oldRows[0].id)).toBe("");
+      expect(hashes.get(rejectedRows[0].id)).toBe("");
+      expect(hashes.get(keptRows[0].id)).toBe("kept-hash");
+
+      const events = (await sql`
+        select count(*)::int as count from rate_events
+        where ip_hash = 'cleanup-test'`) as { count: number }[];
+      expect(events[0].count).toBe(0);
+    } finally {
+      await sql`delete from guestbook where id = any(${ids}::uuid[])`;
+      await deletePerson(person.id);
+    }
+  });
+
+  it("counts totals and pending guestbook rows", async () => {
+    const before = await getAdminCounts();
+    const person = await createPerson({
+      slug: `${marker}-count`,
+      name: "Count Person",
+      relationEn: "Friend",
+    });
+    const tag = await createTag({
+      slug: `${marker}-count`,
+      labelEn: "Count tag",
+    });
+    const entry = await createGuestbookEntry({
+      personId: person.id,
+      name: `${marker} Counter`,
+      message: "Counting.",
+      ipHash: "integration-test-hash",
+    });
+
+    try {
+      const after = await getAdminCounts();
+      expect(after.people).toBe(before.people + 1);
+      expect(after.tags).toBe(before.tags + 1);
+      expect(after.pendingGuestbook).toBe(before.pendingGuestbook + 1);
+      expect(after.memories).toBe(before.memories);
+    } finally {
+      await deleteGuestbookEntry(entry.id);
+      await deleteTag(tag.id);
       await deletePerson(person.id);
     }
   });
@@ -110,21 +234,34 @@ describe.skipIf(!enabled)("content-model integration (dev branch)", () => {
         labelEn: "Test tag",
       });
 
-      const created = await createMemory({
-        type: "photo",
-        titleEn: `${marker} two images`,
-        occurredOn: "2021-06-12",
-        personIds: [person.id],
-        tagIds: [tag.id],
-        media: [
-          { kind: "image", storageKey: "seed/a.jpg", altEn: "First", sort: 1 },
-          { kind: "image", storageKey: "seed/b.jpg", altEn: "Second", sort: 0 },
-        ],
-      });
+      const memoryId = randomUUID();
+      const created = await createMemory(
+        {
+          type: "photo",
+          titleEn: `${marker} two images`,
+          occurredOn: "2021-06-12",
+          personIds: [person.id],
+          tagIds: [tag.id],
+          media: [
+            { kind: "image", storageKey: "seed/a.jpg", altEn: "First", sort: 1 },
+            { kind: "image", storageKey: "seed/b.jpg", altEn: "Second", sort: 0 },
+          ],
+        },
+        memoryId,
+      );
+      expect(created.id).toBe(memoryId);
 
       try {
         const fetched = await getMemoryByShareId(created.shareId);
         expect(fetched?.media).toHaveLength(2);
+        expect(fetched?.occurredOn).toBe("2021-06-12");
+
+        expect(await publicShareExists(created.shareId)).toBe(true);
+        expect(await publicShareExists("222222222222")).toBe(false);
+        expect(await publicShareExists("not-a-share-id")).toBe(false);
+
+        const tagHits = await searchMemories("", { tagSlug: tag.slug });
+        expect(tagHits.map((memory) => memory.id)).toContain(created.id);
 
         const cards = await listPersonPhotos(person.id);
         expect(cards).toHaveLength(1);
