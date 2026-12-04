@@ -30,8 +30,6 @@ const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 const SLUG_REGEX = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SHARE_ID_ALPHABET =
   "23456789abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ";
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function fail(message) {
   console.error(`error: ${message}`);
