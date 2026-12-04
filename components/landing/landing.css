@@ -134,6 +134,24 @@ body:has(.landing) {
     0 0 4px rgba(0, 0, 0, 0.7);
 }
 
+/* Brand mark: balances the language switch in the opposite corner. */
+.landing-brand {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  left: max(12px, env(safe-area-inset-left, 0px));
+  z-index: 3;
+  border-radius: 999px;
+  background: rgba(5, 4, 10, 0.55);
+  padding: 5px 10px;
+  backdrop-filter: blur(8px);
+  transition: opacity 300ms ease;
+}
+
+.landing:has(.landing-people-nav:focus-within) .landing-brand {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Language switch: always reachable, above every layer. */
 .landing-lang {
   position: absolute;
@@ -218,7 +236,8 @@ body:has(.landing) {
 }
 
 .landing[data-opening] .landing-hint,
-.landing[data-opening] .landing-lang {
+.landing[data-opening] .landing-lang,
+.landing[data-opening] .landing-brand {
   opacity: 0;
 }
 
@@ -307,7 +326,8 @@ body:has(.landing) {
 
   .landing-layers,
   .landing-hint,
-  .landing-lang {
+  .landing-lang,
+  .landing-brand {
     transition: none !important;
   }
 }

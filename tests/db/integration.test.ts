@@ -11,9 +11,12 @@ import {
 } from "@/lib/db/guestbook";
 import {
   adminGetMemory,
+  adminListMemoryCards,
   createMemory,
   deleteMemory,
   getMemoryByShareId,
+  listPersonGallery,
+  listPersonMemoryCards,
   listPersonPhotos,
   publicShareExists,
   searchMemories,
@@ -26,8 +29,10 @@ import {
   getPersonBySlug,
   listCoverCandidates,
   listPeople,
+  listPeopleCards,
   updatePerson,
 } from "@/lib/db/people";
+import { adminSearch } from "@/lib/db/search";
 import { createTag, deleteTag, updateTag } from "@/lib/db/tags";
 import { getAdminCounts } from "@/lib/db/stats";
 import { listMediaStorageKeys } from "@/lib/db/media";
@@ -272,6 +277,20 @@ describe.skipIf(!enabled)("content-model integration (dev branch)", () => {
         expect(cards).toHaveLength(1);
         expect(cards[0].media.storageKey).toBe("seed/b.jpg");
 
+        const memoryCards = await listPersonMemoryCards(person.id);
+        expect(memoryCards.map((memory) => memory.id)).toContain(created.id);
+        expect(
+          memoryCards.find((memory) => memory.id === created.id)?.coverKey,
+        ).toBe("seed/b.jpg");
+        expect(await listPersonMemoryCards("not-a-uuid")).toEqual([]);
+
+        const gallery = await listPersonGallery(person.id);
+        expect(gallery.map((photo) => photo.storageKey)).toEqual([
+          "seed/b.jpg",
+          "seed/a.jpg",
+        ]);
+        expect(await listPersonGallery("not-a-uuid")).toEqual([]);
+
         const updated = await updateMemory(created.id, {
           type: "photo",
           titleId: `${marker} dua gambar`,
@@ -441,6 +460,124 @@ describe.skipIf(!enabled)("content-model integration (dev branch)", () => {
     } finally {
       await deleteMemory(indo.id);
       await deleteMemory(english.id);
+      await deletePerson(person.id);
+    }
+  });
+
+  it("lists admin memory cards with the first image as cover", async () => {
+    const memoryId = randomUUID();
+    await createMemory(
+      {
+        type: "photo",
+        titleEn: `${marker} cards`,
+        occurredOn: "2023-03-04",
+        media: [
+          {
+            kind: "image",
+            storageKey: "seed/late.jpg",
+            thumbKey: "thumbs/cards/second.jpg",
+            altEn: "Second",
+            sort: 1,
+          },
+          {
+            kind: "image",
+            storageKey: "seed/early.jpg",
+            thumbKey: "thumbs/cards/first.jpg",
+            altEn: "First",
+            sort: 0,
+          },
+        ],
+      },
+      memoryId,
+    );
+
+    try {
+      const cards = await adminListMemoryCards();
+      const card = cards.find((item) => item.id === memoryId);
+      expect(card?.coverKey).toBe("thumbs/cards/first.jpg");
+      expect(card?.occurredOn).toBe("2023-03-04");
+      expect(await adminListMemoryCards(1)).toHaveLength(1);
+    } finally {
+      await deleteMemory(memoryId);
+    }
+  });
+
+  it("lists people cards with their chosen cover", async () => {
+    const person = await createPerson({
+      slug: `${marker}-card`,
+      name: "Card Person",
+      relationEn: "Friend",
+    });
+    const memoryId = randomUUID();
+    await createMemory(
+      {
+        type: "photo",
+        titleEn: `${marker} card cover`,
+        occurredOn: "2020-04-05",
+        personIds: [person.id],
+        media: [
+          {
+            kind: "image",
+            storageKey: "seed/card.jpg",
+            thumbKey: "thumbs/card/cover.jpg",
+            altEn: "Cover",
+          },
+        ],
+      },
+      memoryId,
+    );
+
+    try {
+      const mediaId = (await adminGetMemory(memoryId))?.media[0]?.id;
+      expect(mediaId).toBeDefined();
+      await updatePerson(person.id, {
+        slug: person.slug,
+        name: person.name,
+        relationEn: "Friend",
+        unlisted: false,
+        sort: 0,
+        coverMediaId: mediaId,
+      });
+
+      const card = (await listPeopleCards()).find(
+        (item) => item.id === person.id,
+      );
+      expect(card?.coverKey).toBe("thumbs/card/cover.jpg");
+    } finally {
+      await deleteMemory(memoryId);
+      await deletePerson(person.id);
+    }
+  });
+
+  it("searches memories, people and tags together for the admin", async () => {
+    const person = await createPerson({
+      slug: `${marker}-search`,
+      name: `Searchable ${marker}`,
+      relationEn: "Friend",
+    });
+    const tag = await createTag({
+      slug: `${marker}-tag`,
+      labelEn: `Theme ${marker}`,
+    });
+    const memory = await createMemory({
+      type: "story",
+      titleEn: `Story ${marker}`,
+      occurredOn: "2020-01-01",
+    });
+
+    try {
+      const results = await adminSearch(marker);
+      expect(results.memories.map((item) => item.id)).toContain(memory.id);
+      expect(results.people.map((item) => item.id)).toContain(person.id);
+      expect(results.tags.map((item) => item.id)).toContain(tag.id);
+      expect(await adminSearch("   ")).toEqual({
+        memories: [],
+        people: [],
+        tags: [],
+      });
+    } finally {
+      await deleteMemory(memory.id);
+      await deleteTag(tag.id);
       await deletePerson(person.id);
     }
   });

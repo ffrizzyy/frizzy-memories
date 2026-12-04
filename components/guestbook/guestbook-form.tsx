@@ -15,10 +15,12 @@ export function GuestbookForm({
   person,
   token,
   labels,
+  heading,
 }: {
   person: string;
   token: FormToken;
   labels: Dict["guestbook"];
+  heading?: string;
 }) {
   const [state, formAction, pending] = useActionState<
     GuestbookFormState,
@@ -29,7 +31,7 @@ export function GuestbookForm({
     return (
       <p
         role="status"
-        className="rounded-[var(--radius-lg)] border border-[var(--accent)]/40 bg-[var(--surface)] p-[var(--space-4)] text-sm"
+        className="person-note-sent"
       >
         {state.message ?? labels.thankYou}
       </p>
@@ -42,11 +44,17 @@ export function GuestbookForm({
   return (
     <form
       action={formAction}
-      className="flex flex-col gap-[var(--space-3)] rounded-[var(--radius-lg)] border border-[var(--text-muted)]/20 bg-[var(--surface)] p-[var(--space-4)]"
+      className="person-note-form"
     >
       <input type="hidden" name="person" value={person} />
       <input type="hidden" name="ts" value={token.ts} />
       <input type="hidden" name="sig" value={token.sig} />
+
+      {heading ? (
+        <h3 className="font-display text-xl font-semibold tracking-tight">
+          {heading}
+        </h3>
+      ) : null}
 
       <div
         aria-hidden="true"
@@ -96,7 +104,7 @@ export function GuestbookForm({
       </Field>
 
       <div className="flex flex-wrap items-center gap-[var(--space-3)]">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending} className="person-btn-primary">
           {pending ? labels.sending : labels.submit}
         </Button>
         {state.status === "error" && state.message ? (

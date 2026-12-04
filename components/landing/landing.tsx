@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BrandLogo } from '@/components/ui/brand-lockup';
 import { LanguageToggle } from '@/components/ui/language-toggle';
 import { useReducedMotion } from '@/components/ui/use-reduced-motion';
 import type { Dict, Lang } from '@/lib/i18n';
@@ -202,6 +203,10 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
       onClick={onClick}
     >
       <h1 className="landing-sr">{dict.profileName}</h1>
+
+      <div className="landing-brand">
+        <BrandLogo size="sm" />
+      </div>
 
       {people.length > 0 ? (
         <nav className="landing-people-nav" aria-label={dict.allPeople}>

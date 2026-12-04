@@ -39,6 +39,34 @@
   --accent-2: #d856bf;
 }
 
+/* Admin: warmer and roomier than the calm public theme. Scoped so the
+   landing and person pages keep their own tokens. */
+.theme-admin {
+  --bg: #171310;
+  --surface: #241d18;
+  --text: #f6eee7;
+  --text-muted: #bcab9e;
+  --accent: #f3b9a1;
+  --accent-2: #e8958d;
+  --radius-sm: 0.75rem;
+  --radius-lg: 1.25rem;
+}
+
+.admin-canvas {
+  background:
+    radial-gradient(
+      70rem 44rem at 0% -10%,
+      color-mix(in srgb, var(--accent) 10%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      50rem 32rem at 105% 5%,
+      color-mix(in srgb, var(--accent-2) 8%, transparent),
+      transparent 60%
+    ),
+    var(--bg);
+}
+
 @theme inline {
   --font-display: var(--font-bricolage);
 }

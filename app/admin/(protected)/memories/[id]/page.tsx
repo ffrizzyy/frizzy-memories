@@ -65,7 +65,7 @@ export default function EditMemoryPage({
 }) {
   return (
     <section className="flex flex-col gap-[var(--space-4)]">
-      <h1 className="font-[var(--font-display)] text-2xl font-semibold">
+      <h1 className="font-[var(--font-display)] text-3xl font-semibold">
         Edit memory
       </h1>
       <Suspense

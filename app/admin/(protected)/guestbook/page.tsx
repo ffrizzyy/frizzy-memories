@@ -62,7 +62,7 @@ export default function AdminGuestbookPage() {
   return (
     <section className="flex flex-col gap-[var(--space-4)]">
       <div className="flex flex-col gap-[var(--space-1)]">
-        <h1 className="font-[var(--font-display)] text-2xl font-semibold">
+        <h1 className="font-[var(--font-display)] text-3xl font-semibold">
           Guestbook
         </h1>
         <p className="text-sm text-[var(--text-muted)]">

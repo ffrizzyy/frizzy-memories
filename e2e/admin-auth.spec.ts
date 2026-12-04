@@ -17,9 +17,12 @@ test("unauthenticated admin subroutes redirect to the login page", async ({
   for (const path of [
     "/admin/memories",
     "/admin/memories/new",
+    "/admin/memories/new/photo",
     "/admin/people",
     "/admin/tags",
     "/admin/guestbook",
+    "/admin/search",
+    "/admin/system",
   ]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/admin\/login$/);

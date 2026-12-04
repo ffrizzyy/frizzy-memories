@@ -41,13 +41,12 @@ export function PersonDeck({ items, labels }: PersonDeckProps) {
   const stop = () => setAutoplay(false);
 
   return (
-    <section
-      className="person-deck"
-      aria-labelledby="person-photos"
-    >
-      <h2 id="person-photos" className="sr-only">
-        {labels.photos}
-      </h2>
+    <section className="person-deck" aria-labelledby="person-photos">
+      <div className="person-deck-head">
+        <h2 id="person-photos" className="person-deck-eyebrow">
+          {labels.photos}
+        </h2>
+      </div>
 
       <div className="person-deck-stage">
         <CardSwap
@@ -105,6 +104,7 @@ export function PersonDeck({ items, labels }: PersonDeckProps) {
           }}
           aria-label={labels.previous}
         >
+          <span aria-hidden="true">←</span>
           {labels.previous}
         </Button>
         <button
@@ -125,6 +125,7 @@ export function PersonDeck({ items, labels }: PersonDeckProps) {
           aria-label={labels.next}
         >
           {labels.next}
+          <span aria-hidden="true">→</span>
         </Button>
       </div>
 

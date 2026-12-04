@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BrandLockup } from "@/components/ui/brand-lockup";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth/client";
 
@@ -22,9 +23,15 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-[var(--space-6)] px-[var(--space-4)]">
+    <main className="theme-admin admin-canvas flex min-h-dvh flex-col items-center justify-center gap-[var(--space-6)] px-[var(--space-4)] text-[var(--text)]">
       <div className="flex w-full max-w-sm flex-col gap-[var(--space-6)] rounded-[var(--radius-lg)] border border-[var(--text-muted)]/20 bg-[var(--surface)] p-[var(--space-8)]">
         <div className="flex flex-col gap-[var(--space-2)]">
+          <div className="flex items-center gap-[var(--space-2)]">
+            <BrandLockup size="md" />
+            <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--accent)]">
+              admin
+            </span>
+          </div>
           <h1 className="font-[var(--font-display)] text-2xl font-semibold text-[var(--text)]">
             Admin sign-in
           </h1>

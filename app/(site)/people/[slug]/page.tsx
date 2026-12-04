@@ -4,15 +4,35 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { GuestbookForm } from "@/components/guestbook/guestbook-form";
 import { GuestbookList } from "@/components/guestbook/guestbook-list";
-import { MemoryGrid } from "@/components/memory/memory-grid";
-import { PersonDeck, type PersonDeckItem } from "@/components/people/person-deck";
+import { PersonBackground } from "@/components/people/person-background";
+import {
+  PersonHero,
+  type PersonHeroImage,
+} from "@/components/people/person-hero";
+import { PersonHighlights } from "@/components/people/person-highlights";
+import {
+  PersonMosaic,
+  type PersonPhotoView,
+} from "@/components/people/person-mosaic";
+import { PersonTimeline } from "@/components/people/person-timeline";
+import {
+  PersonDeck,
+  type PersonDeckItem,
+} from "@/components/people/person-deck";
+import { Reveal } from "@/components/people/reveal";
 import { PageFallback, PageShell } from "@/components/site/page-shell";
+import { LanguageToggle } from "@/components/ui/language-toggle";
+import "@/components/people/person-page.css";
 import {
   GUESTBOOK_PAGE_SIZE,
   countApprovedGuestbook,
   listApprovedGuestbook,
 } from "@/lib/db/guestbook";
-import { listMemoriesForPerson, listPersonPhotos } from "@/lib/db/memories";
+import {
+  listPersonGallery,
+  listPersonMemoryCards,
+  type GalleryPhoto,
+} from "@/lib/db/memories";
 import { getPersonBySlug } from "@/lib/db/people";
 import { env } from "@/lib/env";
 import { createFormToken } from "@/lib/guestbook/hash";
@@ -22,17 +42,24 @@ import { formatMemoryDate, pick } from "@/lib/lang";
 import { mediaUrl } from "@/lib/storage/url";
 
 function deckItems(
-  photos: Awaited<ReturnType<typeof listPersonPhotos>>,
+  photos: GalleryPhoto[],
   personName: string,
   lang: Lang,
 ): PersonDeckItem[] {
-  return photos.flatMap((photo) => {
-    const src = mediaUrl(photo.media.thumbKey ?? photo.media.storageKey);
+  const firstPerMemory = new Map<string, GalleryPhoto>();
+  for (const photo of photos) {
+    if (!firstPerMemory.has(photo.memoryId)) {
+      firstPerMemory.set(photo.memoryId, photo);
+    }
+  }
+
+  return [...firstPerMemory.values()].flatMap((photo) => {
+    const src = mediaUrl(photo.thumbKey ?? photo.storageKey);
     if (!src) return [];
     const title =
       pick(photo.titleEn, photo.titleId, lang).text || personName;
     const alt =
-      pick(photo.media.altEn, photo.media.altId, lang).text ||
+      pick(photo.altEn, photo.altId, lang).text ||
       `${personName} — ${title}`;
     return [
       {
@@ -41,11 +68,32 @@ function deckItems(
         alt,
         title,
         date: formatMemoryDate(photo.occurredOn, photo.datePrecision, lang),
-        width: photo.media.width,
-        height: photo.media.height,
+        width: photo.width,
+        height: photo.height,
       },
     ];
   });
+}
+
+function heroImage(
+  photos: GalleryPhoto[],
+  coverMediaId: string | null,
+  personName: string,
+  lang: Lang,
+): PersonHeroImage | null {
+  const photo =
+    photos.find((candidate) => candidate.id === coverMediaId) ?? photos[0];
+  const src = mediaUrl(photo?.storageKey ?? photo?.thumbKey ?? null);
+  if (!photo || !src) return null;
+  return {
+    src,
+    alt:
+      pick(photo.altEn, photo.altId, lang).text ||
+      pick(photo.titleEn, photo.titleId, lang).text ||
+      personName,
+    width: photo.width,
+    height: photo.height,
+  };
 }
 
 function guestbookPage(value: string | string[] | undefined): number {
@@ -69,9 +117,9 @@ async function PersonView({
   if (!person) notFound();
 
   const page = guestbookPage(query.gb);
-  const [memories, photos, guestbook, guestbookCount] = await Promise.all([
-    listMemoriesForPerson(person.id),
-    listPersonPhotos(person.id),
+  const [memoryCards, gallery, guestbook, guestbookCount] = await Promise.all([
+    listPersonMemoryCards(person.id),
+    listPersonGallery(person.id),
     listApprovedGuestbook(person.id, page),
     countApprovedGuestbook(person.id),
   ]);
@@ -85,103 +133,147 @@ async function PersonView({
 
   const intro = pick(person.introEn, person.introId, lang).text;
   const relation = pick(person.relationEn, person.relationId, lang).text;
-  const deck = deckItems(photos, person.name, lang);
+  const memories = memoryCards.map((memory) => ({
+    ...memory,
+    coverUrl: mediaUrl(memory.coverKey),
+  }));
+  const deck = deckItems(gallery, person.name, lang);
+  const hero = heroImage(gallery, person.coverMediaId, person.name, lang);
+  const photos: PersonPhotoView[] = gallery.flatMap((photo) => {
+    const src = mediaUrl(photo.thumbKey ?? photo.storageKey);
+    if (!src) return [];
+    const title = pick(photo.titleEn, photo.titleId, lang).text;
+    const label = title || person.name;
+    return [
+      {
+        id: photo.id,
+        shareId: photo.shareId,
+        src,
+        alt:
+          pick(photo.altEn, photo.altId, lang).text ||
+          `${person.name} — ${label}`,
+        width: photo.width,
+        height: photo.height,
+      },
+    ];
+  });
+
+  const notesFor = dict.guestbook.notesFor.replace("{name}", person.name);
+  const leaveNote = dict.guestbook.leaveNote.replace("{name}", person.name);
 
   return (
-    <PageShell lang={lang} dict={dict} backHref="/">
-      <article className="flex flex-col gap-[var(--space-8)]">
-        <header className="flex flex-col gap-[var(--space-2)]">
-          {relation ? (
-            <p className="text-sm uppercase tracking-wide text-[var(--accent)]">
-              {relation}
-            </p>
-          ) : null}
-          <h1 className="font-display text-3xl font-semibold tracking-tight">
-            {person.name}
-          </h1>
-          {intro ? (
-            <p className="max-w-2xl text-[var(--text-muted)] leading-relaxed">
-              {intro}
-            </p>
-          ) : null}
-        </header>
+    <PageShell lang={lang} dict={dict} backHref="/" cosmic>
+      <PersonBackground />
+      <article className="relative flex flex-col gap-[var(--space-8)] sm:gap-[var(--space-12)]">
+        <div className="person-float-nav">
+          <Link href="/" className="person-float-btn">
+            <span aria-hidden="true">←</span>
+            {dict.nav.back}
+          </Link>
+          <LanguageToggle lang={lang} label={dict.lang.toggle} compact />
+        </div>
 
-        {deck.length > 0 ? (
-          <PersonDeck
-            items={deck}
-            labels={{
-              photos: dict.person.photos,
-              hint: dict.person.deckHint,
-              pause: dict.person.pause,
-              play: dict.person.play,
-              previous: dict.person.previous,
-              next: dict.person.next,
-            }}
-          />
+        <PersonHero
+          name={person.name}
+          relation={relation}
+          intro={intro}
+          image={hero}
+          stats={[
+            { value: memories.length, label: dict.person.memories },
+            { value: photos.length, label: dict.person.photos },
+          ]}
+          exploreLabel={dict.person.explore}
+        />
+
+        {memories.length > 0 ? (
+          <Reveal>
+            <PersonHighlights
+              memories={memories.slice(0, 3)}
+              lang={lang}
+              dict={dict}
+            />
+          </Reveal>
         ) : null}
 
-        <section
-          className="flex flex-col gap-[var(--space-3)]"
-          aria-labelledby="person-memories"
-        >
-          <h2
-            id="person-memories"
-            className="font-display text-xl font-semibold"
-          >
-            {dict.person.memories}
-          </h2>
-          {memories.length > 0 ? (
-            <MemoryGrid memories={memories} lang={lang} dict={dict} />
-          ) : (
-            <p className="text-[var(--text-muted)]">{dict.person.empty}</p>
-          )}
-        </section>
+        {deck.length > 0 ? (
+          <Reveal delay={60}>
+            <PersonDeck
+              items={deck}
+              labels={{
+                photos: dict.person.photos,
+                hint: dict.person.deckHint,
+                pause: dict.person.pause,
+                play: dict.person.play,
+                previous: dict.person.previous,
+                next: dict.person.next,
+              }}
+            />
+          </Reveal>
+        ) : null}
 
-        <section
-          id="guestbook"
-          aria-labelledby="person-guestbook"
-          className="flex flex-col gap-[var(--space-3)]"
-        >
-          <h2
-            id="person-guestbook"
-            className="font-display text-xl font-semibold"
+        <Reveal>
+          <PersonTimeline memories={memories} lang={lang} dict={dict} />
+        </Reveal>
+
+        {photos.length > 0 ? (
+          <Reveal>
+            <PersonMosaic photos={photos} dict={dict} />
+          </Reveal>
+        ) : null}
+
+        <Reveal>
+          <section
+            id="guestbook"
+            aria-labelledby="person-guestbook"
+            className="person-section"
           >
-            {dict.guestbook.title}
-          </h2>
-          <GuestbookList
-            entries={guestbook}
-            lang={lang}
-            labels={dict.guestbook}
-          />
-          {guestbookPages > 1 ? (
-            <nav
-              aria-label={dict.guestbook.title}
-              className="flex flex-wrap items-center gap-[var(--space-4)] text-sm"
-            >
-              {page > 1 ? (
-                <Link
-                  href={guestbookHref(page - 1)}
-                  className="text-[var(--accent)] underline-offset-4 hover:underline"
-                >
-                  {dict.guestbook.previous}
-                </Link>
-              ) : null}
-              {page < guestbookPages ? (
-                <Link
-                  href={guestbookHref(page + 1)}
-                  className="text-[var(--accent)] underline-offset-4 hover:underline"
-                >
-                  {dict.guestbook.next}
-                </Link>
-              ) : null}
-            </nav>
-          ) : null}
-          <GuestbookForm
-            person={person.slug}
-            token={createFormToken(env.FORM_SIGN_SECRET)}
-            labels={dict.guestbook}
-          />
-        </section>
+            <div className="person-section-head">
+              <p className="person-eyebrow">{dict.guestbook.title}</p>
+              <h2 id="person-guestbook" className="person-section-title">
+                {notesFor}
+              </h2>
+            </div>
+
+            <GuestbookList
+              entries={guestbook}
+              lang={lang}
+              labels={dict.guestbook}
+            />
+
+            {guestbookPages > 1 ? (
+              <nav
+                aria-label={notesFor}
+                className="flex flex-wrap items-center gap-[var(--space-2)] text-sm"
+              >
+                {page > 1 ? (
+                  <Link
+                    href={guestbookHref(page - 1)}
+                    className="person-page-link"
+                  >
+                    <span aria-hidden="true">←</span>
+                    {dict.guestbook.previous}
+                  </Link>
+                ) : null}
+                {page < guestbookPages ? (
+                  <Link
+                    href={guestbookHref(page + 1)}
+                    className="person-page-link"
+                  >
+                    {dict.guestbook.next}
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                ) : null}
+              </nav>
+            ) : null}
+
+            <GuestbookForm
+              person={person.slug}
+              token={createFormToken(env.FORM_SIGN_SECRET)}
+              labels={dict.guestbook}
+              heading={leaveNote}
+            />
+          </section>
+        </Reveal>
       </article>
     </PageShell>
   );
@@ -195,7 +287,7 @@ export default function PersonPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   return (
-    <Suspense fallback={<PageFallback />}>
+    <Suspense fallback={<PageFallback cosmic />}>
       <PersonView params={params} searchParams={searchParams} />
     </Suspense>
   );

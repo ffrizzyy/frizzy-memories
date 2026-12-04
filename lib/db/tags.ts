@@ -18,6 +18,23 @@ export async function listTags(): Promise<Tag[]> {
   return mapRows(rows) as Tag[];
 }
 
+export async function adminSearchTags(
+  term: string,
+  limit = 10,
+): Promise<Tag[]> {
+  const trimmed = term.trim();
+  if (!trimmed) return [];
+  const pattern = `%${trimmed.replace(/[\\%_]/g, "\\$&")}%`;
+  const rows = await sql.query(
+    `select ${TAG_COLUMNS} from tags
+     where slug ilike $1 or label_en ilike $1 or label_id ilike $1
+     order by slug asc
+     limit $2`,
+    [pattern, limit],
+  );
+  return mapRows(rows) as Tag[];
+}
+
 export async function createTag(input: TagInput): Promise<Tag> {
   const value = tagInputSchema.parse(input);
   const rows = await sql.query(

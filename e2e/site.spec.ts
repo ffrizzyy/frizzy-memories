@@ -6,7 +6,7 @@ const NOINDEX_HEADER = "noindex, nofollow, noarchive, noimageindex";
 test("placeholder page loads", async ({ page }) => {
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
-  await expect(page).toHaveTitle(/frizzy\.my\.id/i);
+  await expect(page).toHaveTitle(/FFrizzy's Mindfreeze/i);
 });
 
 test("noindex header is present on every route", async ({ request }) => {

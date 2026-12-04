@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createPerson, updatePerson } from "@/lib/db/people";
+import { createPerson, deletePerson, updatePerson } from "@/lib/db/people";
 import { personFormResult, type PersonFormState } from "@/lib/people/form";
 import { requireOwner, UnauthorizedError } from "@/lib/require-owner";
 
@@ -68,4 +68,24 @@ export async function savePerson(
   }
   revalidatePath("/admin/people");
   redirect(`/admin/people/${created.id}`);
+}
+
+export type PersonActionResult = { ok: true } | { ok: false; error: string };
+
+export async function removePerson(id: string): Promise<PersonActionResult> {
+  try {
+    await requireOwner();
+  } catch (cause) {
+    if (cause instanceof UnauthorizedError) {
+      return { ok: false, error: "Not authorized." };
+    }
+    throw cause;
+  }
+
+  if (!(await deletePerson(id))) {
+    return { ok: false, error: "Person not found." };
+  }
+  revalidatePath("/admin/people");
+  revalidatePath("/admin");
+  return { ok: true };
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Dict, Lang } from "@/lib/i18n";
+import { BrandLogo } from "./brand-lockup";
 import { LanguageToggle } from "./language-toggle";
 
 export function Header({
@@ -23,12 +24,7 @@ export function Header({
               &larr; {dict.nav.back}
             </Link>
           ) : null}
-          <Link
-            href="/"
-            className="font-display text-lg font-semibold tracking-tight"
-          >
-            frizzy<span className="text-[var(--accent)]">.my.id</span>
-          </Link>
+          <BrandLogo />
         </div>
         <LanguageToggle lang={lang} label={dict.lang.toggle} />
       </div>

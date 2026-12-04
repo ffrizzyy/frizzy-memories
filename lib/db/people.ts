@@ -69,6 +69,41 @@ export async function listCoverCandidates(
   return mapRows(rows) as CoverCandidate[];
 }
 
+export async function adminSearchPeople(
+  term: string,
+  limit = 10,
+): Promise<Person[]> {
+  const trimmed = term.trim();
+  if (!trimmed) return [];
+  const pattern = `%${trimmed.replace(/[\\%_]/g, "\\$&")}%`;
+  const rows = await sql.query(
+    `select ${PERSON_COLUMNS} from people
+     where name ilike $1 or slug ilike $1
+        or relation_en ilike $1 or relation_id ilike $1
+     order by sort asc, name asc
+     limit $2`,
+    [pattern, limit],
+  );
+  return mapRows(rows) as Person[];
+}
+
+export type PersonCard = Person & { coverKey: string | null };
+
+export async function listPeopleCards(): Promise<PersonCard[]> {
+  const rows = await sql.query(
+    `select p.id, p.slug, p.name, p.relation_en, p.relation_id, p.intro_en,
+            p.intro_id, p.cover_media_id, p.unlisted, p.sort, p.created_at,
+            md.cover_key
+     from people p
+     left join lateral (
+       select coalesce(md.thumb_key, md.storage_key) as cover_key
+       from media md where md.id = p.cover_media_id
+     ) md on true
+     order by p.sort asc, p.name asc`,
+  );
+  return mapRows(rows) as unknown as PersonCard[];
+}
+
 export async function listPeopleWithCover(): Promise<PersonCoverRow[]> {
   const rows = await sql.query(
     `select p.slug, p.name, p.relation_en, p.relation_id,

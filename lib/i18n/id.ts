@@ -2,7 +2,7 @@ import type { Dict } from "./en";
 
 export const id: Dict = {
   meta: {
-    title: "frizzy.my.id",
+    title: "FFrizzy's Mindfreeze",
     description: "Koleksi kenangan pribadi.",
   },
   nav: {
@@ -97,6 +97,10 @@ export const id: Dict = {
     memories: "Kenangan",
     empty: "Belum ada kenangan yang dibagikan untuk orang ini.",
     photos: "Foto",
+    highlights: "Sorotan",
+    allPhotos: "Semua foto",
+    timelineTitle: "Dari tahun ke tahun",
+    explore: "Gulir untuk menjelajah",
     deckHint:
       "Ketuk foto depan untuk membuka kenangan itu. Geser atau pakai tombol panah untuk memutarnya.",
     pause: "Jeda putaran",
@@ -106,6 +110,8 @@ export const id: Dict = {
   },
   guestbook: {
     title: "Buku tamu",
+    notesFor: "Catatan untuk {name}",
+    leaveNote: "Tinggalkan catatan untuk {name}",
     note: "Pesan akan tampil setelah pemilik situs menyetujuinya.",
     name: "Nama kamu",
     namePlaceholder: "Nama kamu",

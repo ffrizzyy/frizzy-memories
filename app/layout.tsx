@@ -10,7 +10,7 @@ const bricolage = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
-  title: "frizzy.my.id",
+  title: "FFrizzy's Mindfreeze",
   description: "A private collection of memories.",
   robots: { index: false, follow: false },
 };

@@ -32,6 +32,21 @@ export async function moderateGuestbook(
     return { ok: false, error: "Message not found." };
   }
   revalidatePath("/admin/guestbook");
+  revalidatePath("/admin");
+  return { ok: true };
+}
+
+export async function restoreGuestbook(
+  id: string,
+): Promise<GuestbookActionResult> {
+  const denied = await guard();
+  if (denied) return denied;
+
+  if (!(await setGuestbookStatus(id, "pending"))) {
+    return { ok: false, error: "Message not found." };
+  }
+  revalidatePath("/admin/guestbook");
+  revalidatePath("/admin");
   return { ok: true };
 }
 

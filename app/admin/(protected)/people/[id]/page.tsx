@@ -53,7 +53,7 @@ export default function EditPersonPage({
 }) {
   return (
     <section className="flex flex-col gap-[var(--space-4)]">
-      <h1 className="font-[var(--font-display)] text-2xl font-semibold">
+      <h1 className="font-[var(--font-display)] text-3xl font-semibold">
         Edit person
       </h1>
       <Suspense

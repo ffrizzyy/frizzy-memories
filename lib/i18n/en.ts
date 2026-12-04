@@ -1,6 +1,6 @@
 export const en = {
   meta: {
-    title: "frizzy.my.id",
+    title: "FFrizzy's Mindfreeze",
     description: "A private collection of memories.",
   },
   nav: {
@@ -95,6 +95,10 @@ export const en = {
     memories: "Memories",
     empty: "No memories have been shared for this person yet.",
     photos: "Photos",
+    highlights: "Highlights",
+    allPhotos: "All photos",
+    timelineTitle: "Through the years",
+    explore: "Scroll to explore",
     deckHint:
       "Tap the front photo to open that memory. Drag or use the arrow keys to flip through them.",
     pause: "Pause rotation",
@@ -104,6 +108,8 @@ export const en = {
   },
   guestbook: {
     title: "Guestbook",
+    notesFor: "Notes for {name}",
+    leaveNote: "Leave a note for {name}",
     note: "Messages appear after the owner approves them.",
     name: "Your name",
     namePlaceholder: "Your name",

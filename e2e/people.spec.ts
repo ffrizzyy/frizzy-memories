@@ -15,13 +15,21 @@ test("person page shows the deck, memories and a back link", async ({
     page.getByText("Always had something cooking for everyone."),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Memories" })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Eka", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Highlights" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "All photos" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Notes for Eka" }),
+  ).toBeVisible();
 
   await expect(page.getByRole("region", { name: "Card stack" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Previous photo" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Next photo" })).toBeVisible();
 
-  const memories = page.locator('a[href^="/m/seedmemory"]');
-  await expect(memories).toHaveCount(3);
+  await expect(page.locator(".person-timeline-item")).toHaveCount(3);
+  await expect(page.locator("header")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Back/ })).toHaveAttribute(
     "href",
     "/",

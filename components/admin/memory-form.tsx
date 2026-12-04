@@ -24,7 +24,7 @@ import { parseYouTubeId } from "@/lib/media/youtube";
 import { removeMemory, saveMemory } from "@/lib/memories/actions";
 import type { MemoryFormState } from "@/lib/memories/form";
 
-type MemoryType = "photo" | "video" | "story" | "voice";
+export type MemoryType = "photo" | "video" | "story" | "voice";
 
 const initialState: MemoryFormState = { status: "idle" };
 
@@ -130,19 +130,23 @@ export function MemoryForm({
   people,
   tags,
   mediaUrls = {},
+  initialType,
 }: {
   memory?: AdminMemory;
   memoryId: string;
   people: Person[];
   tags: Tag[];
   mediaUrls?: Record<string, string>;
+  initialType?: MemoryType;
 }) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState<MemoryFormState, FormData>(
     saveMemory,
     initialState,
   );
-  const [type, setType] = useState<MemoryType>(memory?.type ?? "photo");
+  const [type, setType] = useState<MemoryType>(
+    memory?.type ?? initialType ?? "photo",
+  );
   const [images, setImages] = useState<ImageDraft[]>(() =>
     imageDrafts(memory, mediaUrls),
   );

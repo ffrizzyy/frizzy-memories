@@ -4,22 +4,54 @@
   gap: var(--space-4);
 }
 
+.person-deck-head {
+  text-align: center;
+}
+
+.person-deck-eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--accent) 80%, white);
+}
+
 .person-deck-stage {
+  position: relative;
   height: min(420px, 62dvh);
   margin-inline: auto;
   width: 100%;
   max-width: 720px;
 }
 
+.person-deck-stage::before {
+  content: "";
+  position: absolute;
+  inset: 16% 10%;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--accent) 26%, transparent),
+    color-mix(in srgb, var(--accent-2) 12%, transparent) 55%,
+    transparent
+  );
+  filter: blur(44px);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.person-deck-stage > * {
+  position: relative;
+  z-index: 1;
+}
+
 .person-deck-card {
-  display: flex;
-  flex-direction: column;
+  display: block;
 }
 
 .person-deck-media {
-  position: relative;
-  flex: 1;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   background: var(--swap-badge);
 }
@@ -32,26 +64,35 @@
 }
 
 .person-deck-caption {
+  position: absolute;
+  inset: auto 0 0;
   display: flex;
-  flex: none;
   flex-direction: column;
   gap: 2px;
-  padding: 12px 18px 14px;
-  background: var(--swap-tile);
-  color: var(--swap-ink);
+  padding: 3.5rem 1.15rem 1rem;
+  background: linear-gradient(
+    180deg,
+    rgba(5, 4, 10, 0) 0%,
+    rgba(5, 4, 10, 0.55) 45%,
+    rgba(5, 4, 10, 0.9) 100%
+  );
+  color: #f4f1ff;
 }
 
 .person-deck-date {
-  font-size: 12px;
-  letter-spacing: 0.02em;
+  font-size: 11px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  opacity: 0.65;
+  color: color-mix(in srgb, var(--accent) 72%, white);
 }
 
 .person-deck-title {
-  font-size: 15px;
-  font-weight: 500;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
   line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 16px rgba(5, 4, 10, 0.7);
 }
 
 .person-deck-controls {
@@ -62,24 +103,53 @@
   gap: var(--space-2);
 }
 
-.person-deck-toggle {
+.person-deck-controls button {
   display: inline-flex;
-  min-height: 44px;
+  min-height: 42px;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
-  padding: 0 16px;
-  font-size: 14px;
+  gap: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0 14px;
+  font-size: 12px;
   font-weight: 500;
-  color: var(--text-muted);
+  letter-spacing: 0.03em;
+  color: var(--text);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   transition:
+    border-color var(--motion-fast) ease,
+    background-color var(--motion-fast) ease,
     color var(--motion-fast) ease,
-    background-color var(--motion-fast) ease;
+    box-shadow var(--motion-fast) ease,
+    transform var(--motion-fast) ease;
 }
 
-.person-deck-toggle:hover {
-  background: var(--surface);
+.person-deck-controls button:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: rgba(255, 255, 255, 0.07);
   color: var(--text);
+  box-shadow: 0 0 26px -14px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+
+.person-deck-controls button:active {
+  transform: scale(0.96);
+}
+
+.person-deck-controls button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, white);
+  outline-offset: 3px;
+}
+
+.person-deck-toggle {
+  color: var(--text-muted);
+}
+
+.person-deck-toggle[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  color: color-mix(in srgb, var(--accent) 82%, white);
 }
 
 .person-deck-toggle:disabled {
@@ -91,4 +161,37 @@
   text-align: center;
   font-size: 14px;
   color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+@media (max-width: 639px) {
+  .person-deck-stage {
+    height: 340px;
+  }
+
+  .person-deck-controls {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .person-deck-controls button {
+    min-height: 40px;
+    padding: 0 6px;
+    font-size: 11px;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  .person-deck-caption {
+    padding: 2.5rem 1rem 0.85rem;
+  }
+
+  .person-deck-title {
+    font-size: 16px;
+  }
+
+  .person-deck-hint {
+    font-size: 13px;
+  }
 }

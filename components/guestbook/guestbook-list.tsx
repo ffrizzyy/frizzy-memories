@@ -19,27 +19,30 @@ export function GuestbookList({
   labels: Dict["guestbook"];
 }) {
   if (entries.length === 0) {
-    return <p className="text-[var(--text-muted)]">{labels.empty}</p>;
+    return <p className="person-empty">{labels.empty}</p>;
   }
 
   return (
-    <ul className="flex flex-col gap-[var(--space-3)]">
-      {entries.map((entry) => {
+    <ul className="person-notes">
+      {entries.map((entry, index) => {
         const when = formatWhen(entry.createdAt, lang);
         return (
           <li
             key={entry.id}
-            className="flex flex-col gap-[var(--space-1)] rounded-[var(--radius-lg)] border border-[var(--text-muted)]/20 bg-[var(--surface)] p-[var(--space-4)]"
+            className={`person-note${index % 2 === 1 ? " person-note-alt" : ""}`}
           >
-            <div className="flex flex-wrap items-baseline gap-[var(--space-2)]">
-              <p className="font-medium">{entry.name}</p>
+            <span className="person-note-mark" aria-hidden="true">
+              &ldquo;
+            </span>
+            <p className="person-note-message">{entry.message}</p>
+            <div className="person-note-meta">
+              <span className="person-note-name">{entry.name}</span>
               {when ? (
-                <span className="text-xs text-[var(--text-muted)]">{when}</span>
+                <time className="person-note-date" dateTime={entry.createdAt}>
+                  {when}
+                </time>
               ) : null}
             </div>
-            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
-              {entry.message}
-            </p>
           </li>
         );
       })}

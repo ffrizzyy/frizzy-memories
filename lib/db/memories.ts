@@ -74,20 +74,6 @@ export type PhotoCard = {
 
 export type TimelineGroup = { year: number; memories: Memory[] };
 
-export async function listMemoriesForPerson(
-  personId: string,
-): Promise<Memory[]> {
-  if (!uuidSchema.safeParse(personId).success) return [];
-  const rows = await sql.query(
-    `select m.* from memories m
-     join memory_people mp on mp.memory_id = m.id
-     where mp.person_id = $1 and m.published = true
-     order by m.occurred_on desc, m.created_at desc`,
-    [personId],
-  );
-  return mapMemoryRows(rows);
-}
-
 export async function listPersonPhotos(
   personId: string,
 ): Promise<PhotoCard[]> {
@@ -125,6 +111,68 @@ export async function listPersonPhotos(
       height: row.height,
     },
   })) as PhotoCard[];
+}
+
+export type PersonMemoryCard = Memory & { coverKey: string | null };
+
+export async function listPersonMemoryCards(
+  personId: string,
+): Promise<PersonMemoryCard[]> {
+  if (!uuidSchema.safeParse(personId).success) return [];
+  const rows = await sql.query(
+    `select m.*, md.cover_key
+     from memories m
+     join memory_people mp on mp.memory_id = m.id and mp.person_id = $1
+     left join lateral (
+       select coalesce(thumb_key, storage_key) as cover_key
+       from media
+       where memory_id = m.id and kind = 'image'
+       order by sort asc, id asc
+       limit 1
+     ) md on true
+     where m.published = true
+     order by m.occurred_on desc, m.created_at desc`,
+    [personId],
+  );
+  return mapMemoryRows(rows) as unknown as PersonMemoryCard[];
+}
+
+export type GalleryPhoto = {
+  id: string;
+  memoryId: string;
+  shareId: string;
+  storageKey: string | null;
+  thumbKey: string | null;
+  altEn: string | null;
+  altId: string | null;
+  width: number | null;
+  height: number | null;
+  occurredOn: string;
+  datePrecision: DatePrecisionValue;
+  titleEn: string | null;
+  titleId: string | null;
+};
+
+export async function listPersonGallery(
+  personId: string,
+): Promise<GalleryPhoto[]> {
+  if (!uuidSchema.safeParse(personId).success) return [];
+  const rows = await sql.query(
+    `select md.id, md.memory_id, m.share_id, md.storage_key, md.thumb_key,
+            md.alt_en, md.alt_id, md.width, md.height,
+            m.occurred_on, m.date_precision, m.title_en, m.title_id
+     from media md
+     join memories m on m.id = md.memory_id
+     join memory_people mp on mp.memory_id = m.id and mp.person_id = $1
+     where m.published = true and md.kind = 'image'
+       and md.storage_key is not null
+     order by m.occurred_on desc, m.created_at desc, md.sort asc, md.id asc`,
+    [personId],
+  );
+  return (mapRows(rows) as unknown as GalleryPhoto[]).map((photo) => ({
+    ...photo,
+    occurredOn: dateOnly(photo.occurredOn),
+  }));
 }
 
 export async function getMemoryByShareId(
@@ -249,11 +297,51 @@ export async function searchMemories(
   return mapMemoryRows(rows);
 }
 
+export async function adminSearchMemories(
+  term: string,
+  limit = 10,
+): Promise<Memory[]> {
+  const trimmed = term.trim();
+  if (!trimmed) return [];
+  const pattern = `%${trimmed.replace(/[\\%_]/g, "\\$&")}%`;
+  const rows = await sql.query(
+    `select * from memories
+     where title_en ilike $1 or title_id ilike $1
+        or body_en ilike $1 or body_id ilike $1
+     order by occurred_on desc, created_at desc
+     limit $2`,
+    [pattern, limit],
+  );
+  return mapMemoryRows(rows);
+}
+
 export async function adminListMemories(): Promise<Memory[]> {
   const rows = await sql.query(
     `select * from memories order by occurred_on desc, created_at desc`,
   );
   return mapMemoryRows(rows);
+}
+
+export type AdminMemoryCard = Memory & { coverKey: string | null };
+
+export async function adminListMemoryCards(
+  limit?: number,
+): Promise<AdminMemoryCard[]> {
+  const rows = await sql.query(
+    `select m.*, md.cover_key
+     from memories m
+     left join lateral (
+       select coalesce(thumb_key, storage_key) as cover_key
+       from media
+       where memory_id = m.id and kind = 'image'
+       order by sort asc, id asc
+       limit 1
+     ) md on true
+     order by m.occurred_on desc, m.created_at desc
+     limit $1::int`,
+    [limit ?? null],
+  );
+  return mapMemoryRows(rows) as unknown as AdminMemoryCard[];
 }
 
 export async function adminGetMemory(id: string): Promise<AdminMemory | null> {

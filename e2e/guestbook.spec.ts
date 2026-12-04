@@ -10,7 +10,9 @@ test("approved messages show and pending ones stay hidden", async ({
 }) => {
   await page.goto(PERSON);
 
-  await expect(page.getByRole("heading", { name: "Guestbook" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Notes for Eka" }),
+  ).toBeVisible();
   await expect(page.getByText("Aunty Wati")).toBeVisible();
   await expect(
     page.getByText("Nenek selalu membuatku tersenyum. Terima kasih sudah menyimpan ini."),
