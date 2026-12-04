@@ -5,15 +5,27 @@ import "./lib/env";
 
 const isDev = process.env.NODE_ENV === "development";
 
+// Exact bucket origin for presigned uploads and public media. Optional so CI
+// builds without storage variables still produce a tighter policy.
+const storageOrigin = (() => {
+  const endpoint = process.env.STORAGE_ENDPOINT;
+  if (!endpoint) return null;
+  try {
+    return new URL(endpoint).origin;
+  } catch {
+    return null;
+  }
+})();
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   isDev ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" : "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
-  "media-src 'self'",
+  `img-src 'self' data:${storageOrigin ? ` ${storageOrigin}` : ""}`,
+  `media-src 'self'${storageOrigin ? ` ${storageOrigin}` : ""}`,
   "font-src 'self'",
   "frame-src https://www.youtube-nocookie.com",
-  isDev ? "connect-src 'self' ws: http://localhost:*" : "connect-src 'self'",
+  `connect-src 'self'${isDev ? " ws: http://localhost:*" : ""}${storageOrigin ? ` ${storageOrigin}` : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

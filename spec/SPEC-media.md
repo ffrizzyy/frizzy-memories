@@ -35,7 +35,7 @@ Guards: admin shows used bytes of 5 GB, refuses new uploads above 4.5 GB, and de
 ## Project structure
 
 ```
-lib/storage/{adapter.ts,neon.ts}
+lib/storage/{adapter.ts,neon.ts,fake.ts}
 lib/media/{resize-image.ts,youtube.ts,recorder.ts,limits.ts}
 app/api/admin/upload-url/route.ts    owner only, returns presigned URL
 components/memory/{AudioPlayer,VideoEmbed}.tsx
@@ -53,13 +53,13 @@ Vitest: YouTube id parser (valid and hostile inputs), limits, key builder. Playw
 
 ## Open questions
 
-Presigned PUT and CORS support on Neon Object Storage (beta), and egress behavior at the limit. Both must be tested in task M1 before the rest is built. If they fail the fallback is a Vercel function upload for files under 4 MB.
+Resolved 2026-12-04: presigned PUT from the browser works through the bucket's default CORS rule, and public reads work over HTTPS with the stored `Cache-Control`, so the function-upload fallback is not needed. Egress behavior at the 5 GB budget is still unmeasured; the 4.5 GB upload block stays in place.
 
 ## Tasks
 
-- [ ] M1 Spike: presigned PUT from a browser to a Neon bucket with CORS. Acceptance: file uploads and reads back. Verify: manual and a Playwright test.
-- [ ] M2 Storage adapter and usage reporting. Verify: Vitest with a fake adapter.
+- [x] M1 Spike: presigned PUT from a browser to a Neon bucket with CORS. Acceptance: file uploads and reads back. Verify: manual and a Playwright test. (Done 2026-12-04: real bucket `frizzy-media` (`public_read`, us-east-2); signed PUT uploads from Node and from Chromium through CORS, public read returns the body with `immutable` caching, delete makes it 404. Repeat with `STORAGE_SPIKE=1 pnpm test:storage`. Owner approved adding the exact bucket origin to CSP `connect-src`/`img-src`/`media-src`, derived from `STORAGE_ENDPOINT` and omitted when unset.)
+- [x] M2 Storage adapter and usage reporting. Verify: Vitest with a fake adapter. (Done 2026-12-04: `lib/storage/{adapter,keys,neon,fake}.ts`; presigning uses `requestChecksumCalculation: 'WHEN_REQUIRED'`, 5 minute expiry, path-style URL, uuid-validated keys, usage via paginated `ListObjectsV2`.)
 - [ ] M3 Image resize and thumbnail. Verify: Vitest in jsdom plus manual 6 MB phone photo.
-- [ ] M4 YouTube parser and embed. Verify: Vitest with hostile inputs.
+- [x] M4 YouTube parser and embed. Verify: Vitest with hostile inputs. (Done 2026-12-04: `lib/media/youtube.ts` + `components/memory/video-embed.tsx`; lookalike hosts, userinfo, ports, other paths and wrong ids rejected; embed uses youtube-nocookie with a click-to-load poster and no remote request before activation.)
 - [ ] M5 Audio upload and recorder. Verify: manual on two browsers.
 - [ ] M6 Cleanup of orphaned objects. Verify: integration test.
