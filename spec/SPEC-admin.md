@@ -8,8 +8,8 @@ A private area at /admin where only the owner signs in with Google and manages p
 
 ## Authentication
 
-- Neon Managed Better Auth with the Google provider.
-- Only the account whose verified email equals ADMIN_EMAIL may hold a session. A user-create hook rejects every other email, so public signup is effectively closed even though Google can authenticate anyone.
+- Neon Managed Better Auth with the Google provider. Credentials live in the Neon console, not in env vars; the app needs NEON_AUTH_BASE_URL and NEON_AUTH_COOKIE_SECRET only.
+- Only the account whose verified email equals ADMIN_EMAIL may use the admin area. Managed Better Auth has no user-create hook, so anyone with a Google account can authenticate but requireOwner rejects every other session. Public signup is effectively closed at the authorization layer.
 - Sessions are httpOnly, secure, SameSite=Lax cookies. Session lifetime 7 days.
 - Fallback if Google setup is blocked: email one-time code with the same allowlist.
 
@@ -34,7 +34,7 @@ Memory form rules: at least one language filled for title, shown error if both e
 
 ```
 app/admin/...                pages
-lib/auth.ts                  Better Auth config and allowlist hook
+lib/auth/{server.ts,client.ts}   Neon Auth singleton and browser client
 lib/require-owner.ts
 components/admin/            forms and tables
 ```
@@ -51,12 +51,12 @@ Vitest: requireOwner with wrong email, unverified email, no session. Playwright:
 
 ## Open questions
 
-Google OAuth client creation and whether the consent screen needs verification for a single test user. Neon Managed Better Auth hook support. Both are checked in task A1.
+Resolved 2026-12-04: Managed Better Auth has no hook, so the allowlist lives in requireOwner. Dev sign-in uses Neon's shared Google credentials; production needs an own Google OAuth client with redirect URI `{NEON_AUTH_BASE_URL}/callback/google`, the trusted domain `https://frizzy.my.id`, and possibly consent-screen verification. Both are checked in task A1.
 
 ## Tasks
 
-- [ ] A1 Spike: Google sign-in through Neon Better Auth with the allowlist hook. Acceptance: owner signs in, a second Google account is rejected. Verify: manual with two accounts.
-- [ ] A2 requireOwner and route protection. Verify: Vitest and Playwright 401 tests.
+- [ ] A1 Spike: Google sign-in through Neon Better Auth with requireOwner. Acceptance: owner signs in, a second Google account is rejected. Verify: manual with two accounts. (Code ready 2026-12-04: `lib/auth/{server,client}.ts`, `app/api/auth/[...path]/route.ts`, `proxy.ts`, `/admin/login`; blocked on enabling Auth in the Neon console and setting NEON_AUTH_BASE_URL, NEON_AUTH_COOKIE_SECRET and ADMIN_EMAIL in `.env.local`.)
+- [ ] A2 requireOwner and route protection. Verify: Vitest and Playwright 401 tests. (Partial 2026-12-04: `lib/require-owner.ts` with pure `checkOwner` and throwing `requireOwner`, Vitest covers no session, unverified email, wrong account, missing ADMIN_EMAIL and upstream failure; proxy redirects unauthenticated `/admin/*` to `/admin/login`. Playwright redirect and 401 tests still pending.)
 - [ ] A3 People CRUD. Verify: Playwright flow.
 - [ ] A4 Tags CRUD. Verify: Playwright flow.
 - [ ] A5 Memory CRUD with media uploader. Verify: Playwright flow on mobile viewport.

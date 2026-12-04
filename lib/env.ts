@@ -19,6 +19,8 @@ export const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
   ADMIN_EMAIL: z.email().optional(),
+  NEON_AUTH_BASE_URL: z.url().optional(),
+  NEON_AUTH_COOKIE_SECRET: secret.optional(),
   NEXT_PUBLIC_CONTACT_EMAIL: z.email().optional(),
   STORAGE_ENDPOINT: z.url().optional(),
   STORAGE_BUCKET: z.string().min(1).optional(),

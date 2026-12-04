@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { chromium } from "@playwright/test";
 import { afterAll, describe, expect, it } from "vitest";
 import type { StorageAdapter } from "@/lib/storage/adapter";
-import { IMMUTABLE_CACHE_CONTROL, neonStorageFromEnv } from "@/lib/storage/neon";
+import { IMMUTABLE_CACHE_CONTROL } from "@/lib/storage/cache";
+import { neonStorageFromEnv } from "@/lib/storage/neon";
 
 // M1 spike: real bucket, presigned PUT, public read and browser CORS.
 // Run with: STORAGE_SPIKE=1 pnpm test:storage
