@@ -46,4 +46,18 @@ describe("FakeStorageAdapter usage tracking", () => {
     await storage.delete("missing/key.jpg");
     expect(await storage.usage()).toEqual({ bytes: 60_000, objects: 1 });
   });
+
+  it("lists keys, optionally by prefix", async () => {
+    const storage = new FakeStorageAdapter();
+    storage.recordUpload(KEY, 400_000, "image/jpeg");
+    storage.recordUpload(`thumbs/${MEMORY_ID}/a.jpg`, 60_000, "image/jpeg");
+
+    expect(await storage.list()).toEqual([
+      `images/${MEMORY_ID}/a.jpg`,
+      `thumbs/${MEMORY_ID}/a.jpg`,
+    ]);
+    expect(await storage.list("thumbs/")).toEqual([
+      `thumbs/${MEMORY_ID}/a.jpg`,
+    ]);
+  });
 });

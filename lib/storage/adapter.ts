@@ -11,5 +11,6 @@ export interface StorageAdapter {
   ): Promise<string>;
   publicUrl(key: string): string;
   delete(key: string): Promise<void>;
+  list(prefix?: string): Promise<string[]>;
   usage(): Promise<StorageUsage>;
 }

@@ -6,9 +6,9 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { StorageAdapter, StorageUsage } from "./adapter";
+import { IMMUTABLE_CACHE_CONTROL } from "./cache";
 
 export const SIGNED_URL_TTL_SECONDS = 300;
-export const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 export type NeonStorageConfig = {
   endpoint: string;
@@ -72,6 +72,25 @@ export function createNeonStorage(config: NeonStorageConfig): StorageAdapter {
       await client.send(
         new DeleteObjectCommand({ Bucket: config.bucket, Key: key }),
       );
+    },
+
+    async list(prefix = "") {
+      const keys: string[] = [];
+      let token: string | undefined;
+      do {
+        const page = await client.send(
+          new ListObjectsV2Command({
+            Bucket: config.bucket,
+            Prefix: prefix || undefined,
+            ContinuationToken: token,
+          }),
+        );
+        for (const item of page.Contents ?? []) {
+          if (item.Key) keys.push(item.Key);
+        }
+        token = page.IsTruncated ? page.NextContinuationToken : undefined;
+      } while (token);
+      return keys.sort();
     },
 
     async usage() {

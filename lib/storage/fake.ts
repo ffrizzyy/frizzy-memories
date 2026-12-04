@@ -27,6 +27,12 @@ export class FakeStorageAdapter implements StorageAdapter {
     this.objects.delete(key);
   }
 
+  async list(prefix = ""): Promise<string[]> {
+    return [...this.objects.keys()]
+      .filter((key) => key.startsWith(prefix))
+      .sort();
+  }
+
   async usage(): Promise<StorageUsage> {
     let bytes = 0;
     for (const object of this.objects.values()) {
