@@ -7,6 +7,7 @@ export const en = {
     label: "Main",
     home: "Home",
     timeline: "Timeline",
+    album: "Album",
     search: "Search",
     back: "Back",
   },
@@ -39,6 +40,15 @@ export const en = {
   timeline: {
     title: "Timeline",
     empty: "No memories have been shared yet.",
+  },
+  album: {
+    title: "Album",
+    empty: "No photo memories yet.",
+    hint: "Drag the page or use the arrow keys to turn it.",
+    previous: "Previous page",
+    next: "Next page",
+    page: "Page {n} of {total}",
+    open: "Open memory",
   },
   search: {
     title: "Search",

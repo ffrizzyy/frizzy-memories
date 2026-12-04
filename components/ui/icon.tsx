@@ -21,6 +21,7 @@ export type IconName =
   | "trash"
   | "copy"
   | "calendar"
+  | "album"
   | "chevron-right"
   | "arrow-left"
   | "arrow-right";
@@ -130,6 +131,12 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
       <path d="M8 3v4M16 3v4M3.5 9.5h17" />
+    </>
+  ),
+  album: (
+    <>
+      <path d="M12 6.6C10.5 5.2 8.6 4.5 6.4 4.5H4v14h2.4c2.2 0 4.1.7 5.6 2.1 1.5-1.4 3.4-2.1 5.6-2.1H20v-14h-2.4c-2.2 0-4.1.7-5.6 2.1z" />
+      <path d="M12 6.6v14" />
     </>
   ),
   "chevron-right": <path d="m9 6 6 6-6 6" />,

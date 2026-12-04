@@ -76,6 +76,17 @@ export type MemoryWithCover = Memory & { coverKey: string | null };
 
 export type TimelineGroup = { year: number; memories: MemoryWithCover[] };
 
+export type AlbumPhoto = {
+  storageKey: string | null;
+  thumbKey: string | null;
+  altEn: string | null;
+  altId: string | null;
+  width: number | null;
+  height: number | null;
+};
+
+export type AlbumMemory = Memory & { photos: AlbumPhoto[] };
+
 async function attachCovers(memories: Memory[]): Promise<MemoryWithCover[]> {
   if (memories.length === 0) return [];
   const rows = await sql.query(
@@ -264,6 +275,49 @@ export async function listTimeline(): Promise<TimelineGroup[]> {
      order by occurred_on desc, created_at desc`,
   );
   return groupByYear(await attachCovers(mapMemoryRows(rows)));
+}
+
+export async function listAlbumMemories(): Promise<AlbumMemory[]> {
+  const rows = await sql.query(
+    `select * from memories
+     where published = true and type = 'photo'
+       and exists (
+         select 1 from media md
+         where md.memory_id = memories.id and md.kind = 'image'
+           and coalesce(md.thumb_key, md.storage_key) is not null
+       )
+     order by occurred_on asc, created_at asc`,
+  );
+  const memories = mapMemoryRows(rows);
+  if (memories.length === 0) return [];
+
+  const mediaRows = await sql.query(
+    `select memory_id, storage_key, thumb_key, alt_en, alt_id, width, height
+     from media
+     where kind = 'image' and memory_id = any($1::uuid[])
+       and coalesce(thumb_key, storage_key) is not null
+     order by memory_id, sort asc, id asc`,
+    [memories.map((memory) => memory.id)],
+  );
+  const photos = new Map<string, AlbumPhoto[]>();
+  for (const row of mediaRows) {
+    const memoryId = row.memory_id as string;
+    const list = photos.get(memoryId) ?? [];
+    list.push({
+      storageKey: row.storage_key as string | null,
+      thumbKey: row.thumb_key as string | null,
+      altEn: row.alt_en as string | null,
+      altId: row.alt_id as string | null,
+      width: row.width as number | null,
+      height: row.height as number | null,
+    });
+    photos.set(memoryId, list);
+  }
+
+  return memories.map((memory) => ({
+    ...memory,
+    photos: photos.get(memory.id) ?? [],
+  }));
 }
 
 export async function publicShareExists(shareId: string): Promise<boolean> {

@@ -7,9 +7,14 @@ import { BrandLogo } from "./brand-lockup";
 import { Icon, type IconName } from "./icon";
 import { LanguageToggle } from "./language-toggle";
 
-const LINKS: { href: string; key: "home" | "timeline" | "search"; icon: IconName }[] = [
+const LINKS: {
+  href: string;
+  key: "home" | "timeline" | "album" | "search";
+  icon: IconName;
+}[] = [
   { href: "/", key: "home", icon: "home" },
   { href: "/timeline", key: "timeline", icon: "memories" },
+  { href: "/album", key: "album", icon: "album" },
   { href: "/search", key: "search", icon: "search" },
 ];
 

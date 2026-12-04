@@ -9,6 +9,7 @@ export const id: Dict = {
     label: "Utama",
     home: "Beranda",
     timeline: "Linimasa",
+    album: "Album",
     search: "Cari",
     back: "Kembali",
   },
@@ -41,6 +42,15 @@ export const id: Dict = {
   timeline: {
     title: "Linimasa",
     empty: "Belum ada kenangan yang dibagikan.",
+  },
+  album: {
+    title: "Album",
+    empty: "Belum ada kenangan foto.",
+    hint: "Geser halaman atau pakai tombol panah untuk membalik.",
+    previous: "Halaman sebelumnya",
+    next: "Halaman berikutnya",
+    page: "Halaman {n} dari {total}",
+    open: "Buka kenangan",
   },
   search: {
     title: "Cari",
