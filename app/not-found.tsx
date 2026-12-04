@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { SiteBackground } from "@/components/site/site-tunnel";
 import { Footer } from "@/components/ui/footer";
 import { Header } from "@/components/ui/header";
 import { getLangDict } from "@/lib/i18n/server";
@@ -8,7 +9,14 @@ async function NotFoundBody() {
   const { lang, dict } = await getLangDict();
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="site-canvas flex min-h-dvh flex-col">
+      <SiteBackground />
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-[var(--space-4)] focus:top-[var(--space-4)] focus:z-50 focus:rounded-[var(--radius-sm)] focus:bg-[var(--surface)] focus:px-[var(--space-3)] focus:py-[var(--space-2)]"
+      >
+        {dict.common.skipToContent}
+      </a>
       <Header lang={lang} dict={dict} />
       <main
         id="main-content"
@@ -36,7 +44,8 @@ export default function NotFound() {
   return (
     <Suspense
       fallback={
-        <main className="flex min-h-dvh items-center justify-center">
+        <main className="site-canvas flex min-h-dvh items-center justify-center">
+          <SiteBackground />
           <p className="text-sm text-[var(--text-muted)]" role="status">
             Loading…
           </p>

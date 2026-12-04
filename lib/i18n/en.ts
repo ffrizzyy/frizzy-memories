@@ -35,12 +35,10 @@ export const en = {
   },
   timeline: {
     title: "Timeline",
-    description: "Every memory, newest first.",
     empty: "No memories have been shared yet.",
   },
   search: {
     title: "Search",
-    description: "Find a memory by words, person or tag.",
     query: "Words",
     queryPlaceholder: "Beach, birthday, …",
     person: "Person",

@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { GuestbookForm } from "@/components/guestbook/guestbook-form";
 import { GuestbookList } from "@/components/guestbook/guestbook-list";
-import { PersonBackground } from "@/components/people/person-background";
 import {
   PersonHero,
   type PersonHeroImage,
@@ -21,6 +20,7 @@ import {
 } from "@/components/people/person-deck";
 import { Reveal } from "@/components/people/reveal";
 import { PageFallback, PageShell } from "@/components/site/page-shell";
+import { Icon } from "@/components/ui/icon";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import "@/components/people/person-page.css";
 import {
@@ -163,11 +163,10 @@ async function PersonView({
 
   return (
     <PageShell lang={lang} dict={dict} backHref="/" cosmic>
-      <PersonBackground />
       <article className="relative flex flex-col gap-[var(--space-8)] sm:gap-[var(--space-12)]">
         <div className="person-float-nav">
           <Link href="/" className="person-float-btn">
-            <span aria-hidden="true">←</span>
+            <Icon name="arrow-left" className="h-4 w-4" />
             {dict.nav.back}
           </Link>
           <LanguageToggle lang={lang} label={dict.lang.toggle} compact />
@@ -250,7 +249,7 @@ async function PersonView({
                     href={guestbookHref(page - 1)}
                     className="person-page-link"
                   >
-                    <span aria-hidden="true">←</span>
+                    <Icon name="arrow-left" className="h-4 w-4" />
                     {dict.guestbook.previous}
                   </Link>
                 ) : null}
@@ -260,7 +259,7 @@ async function PersonView({
                     className="person-page-link"
                   >
                     {dict.guestbook.next}
-                    <span aria-hidden="true">→</span>
+                    <Icon name="arrow-right" className="h-4 w-4" />
                   </Link>
                 ) : null}
               </nav>

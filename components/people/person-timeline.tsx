@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { Icon } from "@/components/ui/icon";
 import type { Dict, Lang } from "@/lib/i18n";
 import { formatMemoryDate, pick } from "@/lib/lang";
 import { groupByYear } from "@/lib/memories/timeline";
@@ -76,7 +77,7 @@ export function PersonTimeline({
                           <span className="person-timeline-title">{label}</span>
                         </span>
                         <span className="person-timeline-arrow" aria-hidden="true">
-                          &rarr;
+                          <Icon name="arrow-right" className="h-4 w-4" />
                         </span>
                       </Link>
                     </li>

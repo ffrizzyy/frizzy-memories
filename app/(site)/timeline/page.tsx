@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { MemoryCard } from "@/components/memory/memory-card";
 import { PageFallback, PageShell } from "@/components/site/page-shell";
+import { Icon } from "@/components/ui/icon";
 import { listTimeline } from "@/lib/db/memories";
 import { getLangDict } from "@/lib/i18n/server";
 
@@ -13,13 +14,10 @@ async function TimelineView() {
   return (
     <PageShell lang={lang} dict={dict} backHref="/">
       <div className="flex flex-col gap-[var(--space-6)]">
-        <header className="flex flex-col gap-[var(--space-1)]">
+        <header>
           <h1 className="font-display text-3xl font-semibold tracking-tight">
             {dict.timeline.title}
           </h1>
-          <p className="text-[var(--text-muted)]">
-            {dict.timeline.description}
-          </p>
         </header>
 
         {groups.length === 0 ? (
@@ -27,7 +25,8 @@ async function TimelineView() {
         ) : (
           groups.map((group) => (
             <section key={group.year} className="flex flex-col gap-[var(--space-2)]">
-              <h2 className="font-display text-xl font-semibold text-[var(--accent)]">
+              <h2 className="flex items-center gap-[var(--space-2)] font-display text-xl font-semibold text-[var(--accent)]">
+                <Icon name="calendar" className="h-5 w-5" />
                 {group.year}
               </h2>
               <ul className="flex flex-col gap-[var(--space-2)]">

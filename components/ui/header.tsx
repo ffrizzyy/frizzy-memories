@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Dict, Lang } from "@/lib/i18n";
 import { BrandLogo } from "./brand-lockup";
+import { Icon } from "./icon";
 import { LanguageToggle } from "./language-toggle";
 
 export function Header({
@@ -19,9 +20,10 @@ export function Header({
           {backHref ? (
             <Link
               href={backHref}
-              className="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] px-2 text-sm text-[var(--text-muted)] transition-colors duration-[var(--motion-fast)] hover:text-[var(--text)]"
+              className="site-icon-btn px-2 text-sm text-[var(--text-muted)] hover:text-[var(--text)]"
             >
-              &larr; {dict.nav.back}
+              <Icon name="arrow-left" className="h-4 w-4" />
+              {dict.nav.back}
             </Link>
           ) : null}
           <BrandLogo />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Icon } from "@/components/ui/icon";
 
 export function CopyLink({
   label,
@@ -30,8 +31,12 @@ export function CopyLink({
     <button
       type="button"
       onClick={() => void copy()}
-      className="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] border border-[var(--accent)]/50 px-[var(--space-3)] text-sm transition-colors duration-[var(--motion-fast)] hover:bg-[var(--surface)]"
+      className="site-icon-btn border border-[var(--accent)]/50 px-[var(--space-3)] text-sm hover:bg-[var(--surface)]"
     >
+      <Icon
+        name={copied ? "check" : "copy"}
+        className={`h-4 w-4${copied ? " site-icon-pop" : ""}`}
+      />
       {copied ? copiedLabel : label}
     </button>
   );

@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import CardSwap, { Card, type CardSwapHandle } from '@/components/landing/card-swap';
 import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
 import { useReducedMotion } from '@/components/ui/use-reduced-motion';
 import './person-deck.css';
 
@@ -104,7 +105,7 @@ export function PersonDeck({ items, labels }: PersonDeckProps) {
           }}
           aria-label={labels.previous}
         >
-          <span aria-hidden="true">←</span>
+          <Icon name="arrow-left" className="h-4 w-4" />
           {labels.previous}
         </Button>
         <button
@@ -125,7 +126,7 @@ export function PersonDeck({ items, labels }: PersonDeckProps) {
           aria-label={labels.next}
         >
           {labels.next}
-          <span aria-hidden="true">→</span>
+          <Icon name="arrow-right" className="h-4 w-4" />
         </Button>
       </div>
 

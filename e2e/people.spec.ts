@@ -37,19 +37,15 @@ test("person page shows the deck, memories and a back link", async ({
 });
 
 test("tapping the front card opens that memory", async ({ page }) => {
+  // Rotation off keeps the front slot stable, so the tap is deterministic.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(PERSON);
-  await page.getByRole("button", { name: "Pause rotation" }).click();
-  await expect(
-    page.getByRole("button", { name: "Play rotation" }),
-  ).toBeVisible();
-  // Let an autoplay shift that was already in flight settle before clicking.
-  await page.waitForTimeout(800);
+  const front = page.locator(".card-swap-slot[data-front]");
+  await expect(front).toHaveCount(1);
 
   // Dispatch on the front slot directly: the 3D stack can otherwise put
   // another card's element under the pointer at any given coordinate.
-  await page
-    .locator(".card-swap-slot[data-front]")
-    .evaluate((el) => (el as HTMLElement).click());
+  await front.evaluate((el) => (el as HTMLElement).click());
 
   await expect(page).toHaveURL(/\/m\/seedmemory/, { timeout: 15_000 });
 });

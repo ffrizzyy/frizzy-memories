@@ -37,12 +37,10 @@ export const id: Dict = {
   },
   timeline: {
     title: "Linimasa",
-    description: "Semua kenangan, terbaru lebih dulu.",
     empty: "Belum ada kenangan yang dibagikan.",
   },
   search: {
     title: "Cari",
-    description: "Temukan kenangan lewat kata, orang, atau label.",
     query: "Kata",
     queryPlaceholder: "Pantai, ulang tahun, …",
     person: "Orang",

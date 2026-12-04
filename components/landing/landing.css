@@ -1,10 +1,6 @@
-/* The landing owns the viewport: no native scroll, stages are driven by input. */
-html:has(.landing),
-body:has(.landing) {
-  overflow: hidden;
-  overscroll-behavior: none;
-}
-
+/* The landing owns the viewport: no native scroll, stages are driven by input.
+   The lock lives on .landing only — a document-level :has() rule would leak
+   when the router keeps the landing mounted (display:none) on other pages. */
 .landing {
   --landing-font: var(--font-display), ui-rounded, system-ui, -apple-system,
     'Segoe UI', sans-serif;
@@ -15,6 +11,7 @@ body:has(.landing) {
   inset: 0;
   z-index: 40;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #05040a;
   color: var(--landing-ink);
   font-family: var(--landing-font);

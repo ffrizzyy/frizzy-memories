@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BrandLogo } from '@/components/ui/brand-lockup';
 import { LanguageToggle } from '@/components/ui/language-toggle';
@@ -41,6 +41,7 @@ export interface LandingProps {
 
 export default function Landing({ lang, dict, langLabel, people, carousel }: LandingProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const reduce = useReducedMotion();
   const [stage, setStage] = useState<Stage>(0);
   const [leaving, setLeaving] = useState<Stage | null>(null);
@@ -63,6 +64,8 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
     dict.hintWelcome,
     carousel.length > 0 ? dict.hintEveryone : dict.hintEveryoneEmpty,
   ];
+  // Derived so a preserved page can never render with the layers hidden.
+  const activeOpening = opening && pathname === '/';
 
   const goTo = useCallback(
     (to: number) => {
@@ -90,6 +93,17 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
   useEffect(() => {
     if (stage === 2) frontRef.current = 0;
   }, [stage]);
+
+  // The router can keep this page mounted on other routes; when we come back,
+  // clear the opening guard/state so the layers can never stay hidden.
+  useEffect(() => {
+    if (pathname !== '/') return;
+    const timer = window.setTimeout(() => {
+      openingRef.current = false;
+      setOpening(false);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [pathname]);
 
   useEffect(() => {
     const onWheel = (event: WheelEvent) => {
@@ -169,6 +183,7 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
     const href = `/people/${encodeURIComponent(slug)}`;
     if (reduce) {
       router.push(href);
+      openingRef.current = false;
       return;
     }
     setOpening(true);
@@ -189,7 +204,7 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
     <div
       className="landing theme-cosmic"
       data-dir={dir}
-      data-opening={opening ? '' : undefined}
+      data-opening={activeOpening ? '' : undefined}
       data-reduce={reduce ? '' : undefined}
       onPointerDown={(event) => {
         pressRef.current = performance.now();
@@ -248,7 +263,7 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
           headColors={['#03b3c3', '#0e5ea5', '#324555']}
           poleColors={['#03b3c3']}
           interactive
-          boosting={!reduce && (jumping || holding || opening)}
+          boosting={!reduce && (jumping || holding || activeOpening)}
         />
       </div>
 

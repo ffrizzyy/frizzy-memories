@@ -2,37 +2,6 @@
   position: relative;
   isolation: isolate;
   overflow-x: clip;
-  background:
-    radial-gradient(
-      90rem 60rem at 50% 118%,
-      color-mix(in srgb, var(--accent) 10%, transparent),
-      transparent 64%
-    ),
-    radial-gradient(
-      70rem 50rem at 50% -22%,
-      color-mix(in srgb, var(--accent-2) 8%, transparent),
-      transparent 60%
-    ),
-    var(--bg);
-}
-
-.person-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .person-backdrop {
-    opacity: 0.75;
-  }
-}
-
-@media print {
-  .person-backdrop {
-    display: none;
-  }
 }
 
 .person-reveal {
@@ -542,6 +511,8 @@
 
 .person-timeline-arrow {
   flex: none;
+  display: inline-flex;
+  align-items: center;
   font-size: 0.9rem;
   color: var(--text-muted);
   opacity: 0;
@@ -555,6 +526,14 @@
   opacity: 1;
   transform: none;
   color: var(--accent);
+}
+
+/* Touch has no hover: show the row affordance up front. */
+@media (hover: none) {
+  .person-timeline-arrow {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* Photo mosaic */

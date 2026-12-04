@@ -8,6 +8,7 @@ import { Lightbox, type LightboxImage } from "@/components/memory/lightbox";
 import { VideoEmbed } from "@/components/memory/video-embed";
 import { PageFallback, PageShell } from "@/components/site/page-shell";
 import { Chip } from "@/components/ui/chip";
+import { Icon } from "@/components/ui/icon";
 import { getPublicMemory, type PublicMemory } from "@/lib/db/memories";
 import { getLangDict } from "@/lib/i18n/server";
 import type { Lang } from "@/lib/i18n";
@@ -100,7 +101,8 @@ async function MemoryView({
       <article className="flex flex-col gap-[var(--space-4)]">
         <header className="flex flex-col gap-[var(--space-2)]">
           <p className="flex flex-wrap items-center gap-[var(--space-2)] text-sm">
-            <span className="uppercase tracking-wide text-[var(--accent)]">
+            <span className="flex items-center gap-[var(--space-2)] uppercase tracking-wide text-[var(--accent)]">
+              <Icon name={memory.type} className="h-4 w-4" />
               {dict.memory.types[memory.type]}
             </span>
             <time
@@ -132,7 +134,8 @@ async function MemoryView({
 
         {memory.people.length > 0 ? (
           <section className="flex flex-col gap-[var(--space-2)]">
-            <h2 className="text-sm font-medium text-[var(--text-muted)]">
+            <h2 className="flex items-center gap-[var(--space-2)] text-sm font-medium text-[var(--text-muted)]">
+              <Icon name="people" className="h-4 w-4" />
               {dict.memory.people}
             </h2>
             <ul className="flex flex-wrap gap-[var(--space-2)]">
@@ -151,7 +154,8 @@ async function MemoryView({
 
         {memory.tags.length > 0 ? (
           <section className="flex flex-col gap-[var(--space-2)]">
-            <h2 className="text-sm font-medium text-[var(--text-muted)]">
+            <h2 className="flex items-center gap-[var(--space-2)] text-sm font-medium text-[var(--text-muted)]">
+              <Icon name="tag" className="h-4 w-4" />
               {dict.memory.tags}
             </h2>
             <ul className="flex flex-wrap gap-[var(--space-2)]">
