@@ -6,7 +6,10 @@ export const id: Dict = {
     description: "Koleksi kenangan pribadi.",
   },
   nav: {
+    label: "Utama",
     home: "Beranda",
+    timeline: "Linimasa",
+    search: "Cari",
     back: "Kembali",
   },
   lang: {

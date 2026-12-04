@@ -1,21 +1,22 @@
 "use client";
 
 import { SiteBackground } from "@/components/site/site-tunnel";
+import { Header } from "@/components/ui/header";
 import { Icon } from "@/components/ui/icon";
-import { en } from "@/lib/i18n/en";
-import { id } from "@/lib/i18n/id";
+import { getDict, type Lang } from "@/lib/i18n";
 
-function dictForBrowser() {
-  if (typeof document === "undefined") return en;
+function langForBrowser(): Lang {
+  if (typeof document === "undefined") return "en";
   const match = document.cookie.match(/(?:^|; )lang=(en|id)(?:;|$)/);
-  return match?.[1] === "id" ? id : en;
+  return match?.[1] === "id" ? "id" : "en";
 }
 
 export default function ErrorPage({ reset }: { reset: () => void }) {
-  const dict = dictForBrowser();
+  const lang = langForBrowser();
+  const dict = getDict(lang);
 
   return (
-    <div className="site-canvas flex min-h-dvh flex-col">
+    <div className="site-canvas theme-cosmic flex min-h-dvh flex-col">
       <SiteBackground />
       <a
         href="#main-content"
@@ -23,9 +24,10 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
       >
         {dict.common.skipToContent}
       </a>
+      <Header lang={lang} dict={dict} />
       <main
         id="main-content"
-        className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-[var(--space-3)] px-[var(--space-4)] text-center"
+        className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center gap-[var(--space-3)] px-[var(--space-4)] py-[var(--space-8)] text-center"
       >
         <Icon
           name="system"
@@ -38,7 +40,7 @@ export default function ErrorPage({ reset }: { reset: () => void }) {
         <button
           type="button"
           onClick={reset}
-          className="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--space-4)] font-medium text-[var(--bg)] transition-transform duration-[var(--motion-fast)] hover:brightness-110 active:scale-95"
+          className="inline-flex min-h-11 items-center rounded-full bg-[var(--accent)] px-[var(--space-4)] font-medium text-[var(--bg)] transition-transform duration-[var(--motion-fast)] hover:brightness-110 active:scale-95"
         >
           {dict.errors.retry}
         </button>

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { MemoryCard } from "@/components/memory/memory-card";
 import { PageFallback, PageShell } from "@/components/site/page-shell";
 import { Icon } from "@/components/ui/icon";
+import { PageHeader } from "@/components/ui/page-header";
 import { searchMemories } from "@/lib/db/memories";
 import { listPeople } from "@/lib/db/people";
 import { listTags } from "@/lib/db/tags";
@@ -70,81 +71,143 @@ async function SearchView({
   return (
     <PageShell lang={lang} dict={dict} backHref="/">
       <div className="flex flex-col gap-[var(--space-5)]">
-        <header>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">
-            {dict.search.title}
-          </h1>
-        </header>
+        <PageHeader title={dict.search.title} icon="search" />
 
-        <form
-          action="/search"
-          method="get"
-          className="grid gap-[var(--space-3)] rounded-[var(--radius-lg)] border border-[var(--text-muted)]/20 bg-[var(--surface)] p-[var(--space-4)] sm:grid-cols-2"
-        >
-          <label className="flex flex-col gap-[var(--space-1)] sm:col-span-2">
-            <span className="text-sm font-medium">{dict.search.query}</span>
+        <form action="/search" method="get" className="site-search-form">
+          <label className="site-search-field">
+            <span className="site-search-label">
+              <Icon name="search" className="h-3.5 w-3.5" />
+              {dict.search.query}
+            </span>
+            <Icon name="search" className="site-search-icon h-4 w-4" />
             <input
               type="search"
               name="q"
               defaultValue={q}
               placeholder={dict.search.queryPlaceholder}
-              className="min-h-11 rounded-[var(--radius-sm)] border border-[var(--text-muted)]/30 bg-[var(--bg)] px-[var(--space-3)] text-[var(--text)]"
+              className="site-search-input"
             />
           </label>
-          <label className="flex flex-col gap-[var(--space-1)]">
-            <span className="text-sm font-medium">{dict.search.person}</span>
-            <select
-              name="person"
-              defaultValue={person}
-              className="min-h-11 rounded-[var(--radius-sm)] border border-[var(--text-muted)]/30 bg-[var(--bg)] px-[var(--space-3)] text-[var(--text)]"
-            >
-              <option value="">{dict.search.anyPerson}</option>
-              {person && !people.some((item) => item.slug === person) ? (
-                <option value={person}>{person}</option>
-              ) : null}
-              {people.map((item) => (
-                <option key={item.id} value={item.slug}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-[var(--space-1)]">
-            <span className="text-sm font-medium">{dict.search.tag}</span>
-            <select
-              name="tag"
-              defaultValue={tag}
-              className="min-h-11 rounded-[var(--radius-sm)] border border-[var(--text-muted)]/30 bg-[var(--bg)] px-[var(--space-3)] text-[var(--text)]"
-            >
-              <option value="">{dict.search.anyTag}</option>
-              {tag && !tags.some((item) => item.slug === tag) ? (
-                <option value={tag}>{tag}</option>
-              ) : null}
-              {tags.map((item) => (
-                <option key={item.id} value={item.slug}>
-                  {pick(item.labelEn ?? item.slug, item.labelId ?? item.slug, lang).text}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="sm:col-span-2">
-            <button
-              type="submit"
-              aria-label={dict.search.submit}
-              className="site-icon-btn bg-[var(--accent)] px-[var(--space-4)] text-[var(--bg)] hover:brightness-110"
-            >
-              <Icon name="search" className="h-5 w-5" />
+
+          <div className="site-search-row">
+            <label className="site-search-field">
+              <span className="site-search-label">
+                <Icon name="people" className="h-3.5 w-3.5" />
+                {dict.search.person}
+              </span>
+              <select
+                name="person"
+                defaultValue={person}
+                className="site-search-select"
+              >
+                <option value="">{dict.search.anyPerson}</option>
+                {person && !people.some((item) => item.slug === person) ? (
+                  <option value={person}>{person}</option>
+                ) : null}
+                {people.map((item) => (
+                  <option key={item.id} value={item.slug}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+              <Icon
+                name="chevron-right"
+                className="site-search-chevron h-4 w-4"
+              />
+            </label>
+
+            <label className="site-search-field">
+              <span className="site-search-label">
+                <Icon name="tag" className="h-3.5 w-3.5" />
+                {dict.search.tag}
+              </span>
+              <select
+                name="tag"
+                defaultValue={tag}
+                className="site-search-select"
+              >
+                <option value="">{dict.search.anyTag}</option>
+                {tag && !tags.some((item) => item.slug === tag) ? (
+                  <option value={tag}>{tag}</option>
+                ) : null}
+                {tags.map((item) => (
+                  <option key={item.id} value={item.slug}>
+                    {pick(
+                      item.labelEn ?? item.slug,
+                      item.labelId ?? item.slug,
+                      lang,
+                    ).text}
+                  </option>
+                ))}
+              </select>
+              <Icon
+                name="chevron-right"
+                className="site-search-chevron h-4 w-4"
+              />
+            </label>
+
+            <button type="submit" className="site-search-submit">
+              <Icon name="search" className="h-4 w-4" />
+              {dict.search.submit}
             </button>
           </div>
         </form>
 
         {!hasInput ? (
-          <p className="text-[var(--text-muted)]">{dict.search.hint}</p>
+          <div className="flex flex-col gap-[var(--space-4)]">
+            <div className="site-empty">
+              <Icon name="search" className="site-float h-5 w-5" />
+              <p>{dict.search.hint}</p>
+            </div>
+
+            {people.length > 0 ? (
+              <div className="site-suggestions">
+                <span className="site-suggestions-label">
+                  <Icon name="people" className="h-3.5 w-3.5" />
+                  {dict.memory.people}
+                </span>
+                {people.slice(0, 8).map((item) => (
+                  <Link
+                    key={item.id}
+                    href={`/search?person=${encodeURIComponent(item.slug)}`}
+                    className="site-suggestion"
+                  >
+                    {item.name}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+
+            {tags.length > 0 ? (
+              <div className="site-suggestions">
+                <span className="site-suggestions-label">
+                  <Icon name="tag" className="h-3.5 w-3.5" />
+                  {dict.memory.tags}
+                </span>
+                {tags.slice(0, 8).map((item) => (
+                  <Link
+                    key={item.id}
+                    href={`/search?tag=${encodeURIComponent(item.slug)}`}
+                    className="site-suggestion"
+                  >
+                    {pick(
+                      item.labelEn ?? item.slug,
+                      item.labelId ?? item.slug,
+                      lang,
+                    ).text}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+          </div>
         ) : results.length === 0 ? (
-          <p className="text-[var(--text-muted)]">{dict.search.empty}</p>
+          <div className="site-empty">
+            <Icon name="x" className="h-5 w-5" />
+            <p>{dict.search.empty}</p>
+          </div>
         ) : (
           <>
-            <ul className="flex flex-col gap-[var(--space-2)]">
+            <ul className="site-memory-grid">
               {results.map((memory) => (
                 <li key={memory.id}>
                   <MemoryCard memory={memory} lang={lang} dict={dict} />
@@ -156,7 +219,7 @@ async function SearchView({
                 {page > 1 ? (
                   <Link
                     href={hrefWith(filters, page - 1)}
-                    className="inline-flex min-h-11 items-center gap-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--text-muted)]/30 px-[var(--space-3)] transition-colors duration-[var(--motion-fast)] hover:border-[var(--accent)]/40 hover:text-[var(--text)]"
+                    className="inline-flex min-h-11 items-center gap-[var(--space-1)] rounded-full border border-[var(--text-muted)]/30 px-[var(--space-3)] transition-colors duration-[var(--motion-fast)] hover:border-[var(--accent)]/40 hover:text-[var(--text)]"
                   >
                     <Icon name="arrow-left" className="h-4 w-4" />
                     {dict.search.previous}
@@ -167,7 +230,7 @@ async function SearchView({
                 {hasNext ? (
                   <Link
                     href={hrefWith(filters, page + 1)}
-                    className="inline-flex min-h-11 items-center gap-[var(--space-1)] rounded-[var(--radius-sm)] border border-[var(--text-muted)]/30 px-[var(--space-3)] transition-colors duration-[var(--motion-fast)] hover:border-[var(--accent)]/40 hover:text-[var(--text)]"
+                    className="inline-flex min-h-11 items-center gap-[var(--space-1)] rounded-full border border-[var(--text-muted)]/30 px-[var(--space-3)] transition-colors duration-[var(--motion-fast)] hover:border-[var(--accent)]/40 hover:text-[var(--text)]"
                   >
                     {dict.search.next}
                     <Icon name="arrow-right" className="h-4 w-4" />

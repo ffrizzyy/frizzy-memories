@@ -72,7 +72,29 @@ export type PhotoCard = {
   };
 };
 
-export type TimelineGroup = { year: number; memories: Memory[] };
+export type MemoryWithCover = Memory & { coverKey: string | null };
+
+export type TimelineGroup = { year: number; memories: MemoryWithCover[] };
+
+async function attachCovers(memories: Memory[]): Promise<MemoryWithCover[]> {
+  if (memories.length === 0) return [];
+  const rows = await sql.query(
+    `select distinct on (memory_id) memory_id,
+            coalesce(thumb_key, storage_key) as cover_key
+     from media
+     where kind = 'image' and memory_id = any($1::uuid[])
+       and coalesce(thumb_key, storage_key) is not null
+     order by memory_id, sort asc, id asc`,
+    [memories.map((memory) => memory.id)],
+  );
+  const covers = new Map(
+    rows.map((row) => [row.memory_id as string, row.cover_key as string]),
+  );
+  return memories.map((memory) => ({
+    ...memory,
+    coverKey: covers.get(memory.id) ?? null,
+  }));
+}
 
 export async function listPersonPhotos(
   personId: string,
@@ -241,7 +263,7 @@ export async function listTimeline(): Promise<TimelineGroup[]> {
     `select * from memories where published = true
      order by occurred_on desc, created_at desc`,
   );
-  return groupByYear(mapMemoryRows(rows));
+  return groupByYear(await attachCovers(mapMemoryRows(rows)));
 }
 
 export async function publicShareExists(shareId: string): Promise<boolean> {
@@ -260,7 +282,7 @@ export async function searchMemories(
     limit?: number;
     offset?: number;
   } = {},
-): Promise<Memory[]> {
+): Promise<MemoryWithCover[]> {
   const trimmed = query.trim();
   const personSlug = filters.personSlug ?? null;
   const tagSlug = filters.tagSlug ?? null;
@@ -294,7 +316,7 @@ export async function searchMemories(
     order by m.occurred_on desc, m.created_at desc
     limit ${limit} offset ${offset}
   `;
-  return mapMemoryRows(rows);
+  return attachCovers(mapMemoryRows(rows));
 }
 
 export async function adminSearchMemories(

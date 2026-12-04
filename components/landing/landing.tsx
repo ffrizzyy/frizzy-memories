@@ -236,7 +236,7 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
       ) : null}
 
       <div className="landing-lang">
-        <LanguageToggle lang={lang} label={langLabel} />
+        <LanguageToggle lang={lang} label={langLabel} compact />
       </div>
 
       <div className="landing-bg" aria-hidden="true">
@@ -342,6 +342,7 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
                   cardWidth={220}
                   aspectRatio={1}
                   speed={14}
+                  autoplay={carousel.length > 1 ? 'drift' : 'off'}
                   captions
                   fadeColor="#05040a"
                   onChange={(index) => {

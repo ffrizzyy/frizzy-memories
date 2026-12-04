@@ -19,7 +19,7 @@ export function PageShell({
 }) {
   return (
     <div
-      className={`site-canvas flex min-h-dvh flex-col${cosmic ? " theme-cosmic person-cosmos" : ""}`}
+      className={`site-canvas theme-cosmic flex min-h-dvh flex-col${cosmic ? " person-cosmos" : ""}`}
     >
       <SiteBackground />
       <a
@@ -28,13 +28,11 @@ export function PageShell({
       >
         {dict.common.skipToContent}
       </a>
-      {cosmic ? null : (
-        <Header lang={lang} dict={dict} backHref={backHref} />
-      )}
+      <Header lang={lang} dict={dict} backHref={backHref} />
       <main
         id="main-content"
         className={`mx-auto w-full max-w-5xl flex-1 px-[var(--space-4)] pb-[var(--space-8)] ${
-          cosmic ? "pt-[var(--space-4)]" : "pt-[var(--space-8)]"
+          cosmic ? "pt-[var(--space-2)]" : "pt-[var(--space-6)]"
         }`}
       >
         {children}

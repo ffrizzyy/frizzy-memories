@@ -31,11 +31,7 @@ export function LanguageToggle({
       type="button"
       onClick={switchLanguage}
       aria-label={compact ? undefined : `${label}: ${nextName}`}
-      className={
-        compact
-          ? "person-float-lang"
-          : "inline-flex min-h-11 min-w-11 items-center justify-center rounded-[var(--radius-sm)] px-3 text-sm text-[var(--text-muted)] transition-colors duration-[var(--motion-fast)] hover:bg-[var(--surface)] hover:text-[var(--text)]"
-      }
+      className={compact ? "site-lang-pill" : "site-lang-full"}
     >
       {compact ? (
         <>

@@ -21,7 +21,6 @@ import {
 import { Reveal } from "@/components/people/reveal";
 import { PageFallback, PageShell } from "@/components/site/page-shell";
 import { Icon } from "@/components/ui/icon";
-import { LanguageToggle } from "@/components/ui/language-toggle";
 import "@/components/people/person-page.css";
 import {
   GUESTBOOK_PAGE_SIZE,
@@ -164,14 +163,6 @@ async function PersonView({
   return (
     <PageShell lang={lang} dict={dict} backHref="/" cosmic>
       <article className="relative flex flex-col gap-[var(--space-8)] sm:gap-[var(--space-12)]">
-        <div className="person-float-nav">
-          <Link href="/" className="person-float-btn">
-            <Icon name="arrow-left" className="h-4 w-4" />
-            {dict.nav.back}
-          </Link>
-          <LanguageToggle lang={lang} label={dict.lang.toggle} compact />
-        </div>
-
         <PersonHero
           name={person.name}
           relation={relation}

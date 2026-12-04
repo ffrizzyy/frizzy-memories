@@ -104,12 +104,25 @@ export async function listPeopleCards(): Promise<PersonCard[]> {
   return mapRows(rows) as unknown as PersonCard[];
 }
 
+// Falls back to the newest published photo when a person has no explicit
+// cover, so the landing carousel has something to show for every person.
 export async function listPeopleWithCover(): Promise<PersonCoverRow[]> {
   const rows = await sql.query(
-    `select p.slug, p.name, p.relation_en, p.relation_id,
-            coalesce(md.thumb_key, md.storage_key) as cover_key
+    `select p.slug, p.name, p.relation_en, p.relation_id, c.cover_key
      from people p
-     left join media md on md.id = p.cover_media_id
+     left join lateral (
+       select coalesce(md.thumb_key, md.storage_key) as cover_key
+       from media md
+       join memories m on m.id = md.memory_id
+       join memory_people mp on mp.memory_id = m.id
+       where mp.person_id = p.id
+         and md.kind = 'image'
+         and (m.published = true or md.id = p.cover_media_id)
+         and coalesce(md.thumb_key, md.storage_key) is not null
+       order by (md.id = p.cover_media_id) desc, m.occurred_on desc,
+                md.sort asc, md.id asc
+       limit 1
+     ) c on true
      where p.unlisted = false
      order by p.sort asc, p.name asc`,
   );

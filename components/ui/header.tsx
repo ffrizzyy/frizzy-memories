@@ -1,8 +1,17 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { Dict, Lang } from "@/lib/i18n";
 import { BrandLogo } from "./brand-lockup";
-import { Icon } from "./icon";
+import { Icon, type IconName } from "./icon";
 import { LanguageToggle } from "./language-toggle";
+
+const LINKS: { href: string; key: "home" | "timeline" | "search"; icon: IconName }[] = [
+  { href: "/", key: "home", icon: "home" },
+  { href: "/timeline", key: "timeline", icon: "memories" },
+  { href: "/search", key: "search", icon: "search" },
+];
 
 export function Header({
   lang,
@@ -13,22 +22,47 @@ export function Header({
   dict: Dict;
   backHref?: string;
 }) {
+  const pathname = usePathname();
+  const activeFor = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
+
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--text-muted)]/15 bg-[var(--bg)]">
-      <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-[var(--space-4)] px-[var(--space-4)]">
-        <div className="flex items-center gap-[var(--space-2)]">
+    <header className="site-topbar">
+      <div className="site-topbar-inner">
+        <div className="site-topbar-lead">
           {backHref ? (
             <Link
               href={backHref}
-              className="site-icon-btn px-2 text-sm text-[var(--text-muted)] hover:text-[var(--text)]"
+              className="site-topbar-back"
+              aria-label={dict.nav.back}
             >
               <Icon name="arrow-left" className="h-4 w-4" />
-              {dict.nav.back}
             </Link>
           ) : null}
-          <BrandLogo />
+          <BrandLogo size="sm" className="site-topbar-brand" />
         </div>
-        <LanguageToggle lang={lang} label={dict.lang.toggle} />
+
+        <nav className="site-topbar-nav" aria-label={dict.nav.label}>
+          {LINKS.map((link) => {
+            const active = activeFor(link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="site-topbar-link"
+                data-active={active || undefined}
+                aria-current={active ? "page" : undefined}
+              >
+                <Icon name={link.icon} className="h-4 w-4" />
+                <span>{dict.nav[link.key]}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="site-topbar-tail">
+          <LanguageToggle lang={lang} label={dict.lang.toggle} compact />
+        </div>
       </div>
     </header>
   );

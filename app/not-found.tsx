@@ -9,7 +9,7 @@ async function NotFoundBody() {
   const { lang, dict } = await getLangDict();
 
   return (
-    <div className="site-canvas flex min-h-dvh flex-col">
+    <div className="site-canvas theme-cosmic flex min-h-dvh flex-col">
       <SiteBackground />
       <a
         href="#main-content"
@@ -30,7 +30,7 @@ async function NotFoundBody() {
         </p>
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] bg-[var(--accent)] px-[var(--space-4)] font-medium text-[var(--bg)]"
+          className="inline-flex min-h-11 items-center rounded-full bg-[var(--accent)] px-5 font-medium text-[var(--bg)]"
         >
           {dict.errors.home}
         </Link>

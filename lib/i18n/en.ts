@@ -4,7 +4,10 @@ export const en = {
     description: "A private collection of memories.",
   },
   nav: {
+    label: "Main",
     home: "Home",
+    timeline: "Timeline",
+    search: "Search",
     back: "Back",
   },
   lang: {
