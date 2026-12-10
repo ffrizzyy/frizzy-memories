@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Suspense } from "react";
 import { Bricolage_Grotesque } from "next/font/google";
 import CursorTrail from "@/components/ui/cursor-trail";
 import "./globals.css";
@@ -29,7 +30,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body className="min-h-dvh antialiased">
         {children}
-        <CursorTrail />
+        <Suspense fallback={null}>
+          <CursorTrail />
+        </Suspense>
       </body>
     </html>
   );
