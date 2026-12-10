@@ -75,6 +75,36 @@
   background: var(--rc-status);
 }
 
+.reflective-card__portrait {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 16px 0 18px;
+  overflow: hidden;
+  border-radius: var(--rc-tile-radius);
+  background: var(--rc-tile);
+  box-shadow: var(--rc-tile-shadow);
+}
+
+.reflective-card__portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.reflective-card__portrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px var(--rc-tile-edge),
+    inset 0 1px 0 var(--rc-tile-highlight);
+  pointer-events: none;
+}
+
 .reflective-card__identity {
   margin-top: auto;
 }

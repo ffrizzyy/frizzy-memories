@@ -7,7 +7,7 @@ import { BrandLogo } from '@/components/ui/brand-lockup';
 import { LanguageToggle } from '@/components/ui/language-toggle';
 import { useReducedMotion } from '@/components/ui/use-reduced-motion';
 import type { Dict, Lang } from '@/lib/i18n';
-import CircularCarousel, { type CircularCarouselItem } from './circular-carousel';
+import InfiniteSpiral, { type InfiniteSpiralItem } from './infinite-spiral';
 import Hyperspeed from './hyperspeed';
 import ReflectiveCard from './reflective-card';
 import WarpText from './warp-text';
@@ -55,7 +55,6 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
   const pressRef = useRef(0);
   const holdTimer = useRef(0);
   const openingRef = useRef(false);
-  const frontRef = useRef(0); // index of the carousel card currently in front
   const timers = useRef<number[]>([]);
 
   const steps = [dict.stepProfile, dict.stepWelcome, dict.stepEveryone];
@@ -88,11 +87,6 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
     },
     [reduce],
   );
-
-  // A new front card whenever the carousel stage mounts (fixes the stale index).
-  useEffect(() => {
-    if (stage === 2) frontRef.current = 0;
-  }, [stage]);
 
   // The router can keep this page mounted on other routes; when we come back,
   // clear the opening guard/state so the layers can never stay hidden.
@@ -138,8 +132,8 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
       const touch = event.touches[0];
       startX = touch.clientX;
       startY = touch.clientY;
-      // Dragging the carousel must never change stage.
-      ignoreTouch = Boolean((event.target as Element | null)?.closest?.('.circular-carousel'));
+      // Dragging the spiral must never change stage.
+      ignoreTouch = Boolean((event.target as Element | null)?.closest?.('.infinite-spiral'));
     };
     const onTouchEnd = (event: TouchEvent) => {
       if (ignoreTouch) return;
@@ -190,11 +184,12 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
     timers.current.push(window.setTimeout(() => router.push(href), OPEN_MS));
   };
 
-  const items: CircularCarouselItem[] = carousel.map((entry) => ({
+  const items: InfiniteSpiralItem[] = carousel.map((entry) => ({
+    id: entry.slug,
     src: entry.src,
     alt: `Photo of ${entry.title}`,
-    title: entry.title,
-    subtitle: entry.subtitle,
+    href: `/people/${encodeURIComponent(entry.slug)}`,
+    label: entry.subtitle ? `${entry.title}, ${entry.subtitle}` : entry.title,
   }));
 
   const show = (n: Stage) => stage === n || leaving === n;
@@ -333,25 +328,30 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
             aria-hidden={stage !== 2}
             inert={stage !== 2}
           >
-            <div className="landing-carousel">
+            <div
+              className="landing-carousel"
+              onClick={(event) => {
+                const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="/people/"]');
+                if (!link) return;
+                event.preventDefault();
+                open(decodeURIComponent(link.getAttribute('href')!.slice('/people/'.length)));
+              }}
+            >
               {carousel.length > 0 ? (
-                <CircularCarousel
+                <InfiniteSpiral
                   items={items}
-                  preset="cylinder"
-                  intro="rise"
-                  cardWidth={220}
-                  aspectRatio={1}
-                  speed={14}
-                  autoplay={carousel.length > 1 ? 'drift' : 'off'}
-                  captions
-                  fadeColor="#05040a"
-                  onChange={(index) => {
-                    frontRef.current = index;
-                  }}
-                  onItemClick={(_, index) => {
-                    // Clicking a side card only rotates it to the front; the next click opens the page.
-                    if (index === frontRef.current && carousel[index]) open(carousel[index].slug);
-                  }}
+                  animationMode="all"
+                  speed={0.35}
+                  radius={300}
+                  cardWidth={150}
+                  cardHeight={188}
+                  verticalSpacing={150}
+                  perspective={1200}
+                  cardsPerTurn={7}
+                  centerScale={1.15}
+                  cardRadius={16}
+                  edgeBlur={4}
+                  pauseOnHover
                 />
               ) : (
                 <p className="landing-empty">{dict.empty}</p>
@@ -365,7 +365,7 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
         <p key={stage} className="landing-hint-text">
           {hints[stage]}
         </p>
-        <nav className="landing-dots" aria-label={dict.allPeople}>
+        <nav className="landing-dots" aria-label={dict.stages}>
           {steps.map((label, n) => (
             <button
               key={label}

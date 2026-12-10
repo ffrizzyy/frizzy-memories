@@ -30,12 +30,9 @@ test("a keyboard-only visitor can travel from the landing to a memory and back",
   const everyone = page.getByRole("button", { name: "Everyone" });
   await expect(everyone).toHaveAttribute("aria-current", "step");
 
-  // Arrow keys rotate the carousel and update its live region.
-  await focusWithTab(page, ".circular-carousel", { max: 10, back: true });
-  const live = page.locator(".circular-carousel__live");
-  const slideBefore = await live.textContent();
-  await page.keyboard.press("ArrowRight");
-  await expect(live).not.toHaveText(slideBefore ?? "", { timeout: 2_500 });
+  // The people spiral is mounted with its photo links.
+  await expect(page.locator(".infinite-spiral")).toBeVisible();
+  await expect(page.locator('.infinite-spiral a[href^="/people/"]').first()).toBeAttached();
 
   // The hidden people list is reachable and opens a person page.
   await focusWithTab(page, 'a[href="/people/seed-eka"]', {

@@ -23,9 +23,9 @@ const eslintConfig = defineConfig([
       "components/landing/hyperspeed.tsx",
       "components/landing/reflective-card.tsx",
       "components/landing/warp-text.tsx",
-      "components/landing/circular-carousel.tsx",
       "components/landing/card-swap.tsx",
       "components/people/light-tunnel.tsx",
+      "components/ui/ghost-cursor.tsx",
     ],
     rules: {
       "react-hooks/refs": "off",

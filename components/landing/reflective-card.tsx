@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 'use client';
 
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -14,6 +15,8 @@ export interface ReflectiveCardProps {
   statusColor?: string;
   idLabel?: string;
   idValue?: string;
+  portraitSrc?: string;
+  portraitAlt?: string;
   children?: ReactNode;
   theme?: 'dark' | 'light';
   videoSrc?: string;
@@ -667,6 +670,8 @@ const ReflectiveCard = ({
   statusColor = '#22c55e',
   idLabel = 'ID number',
   idValue = '8901 2345 6789',
+  portraitSrc,
+  portraitAlt = '',
   children,
   theme = 'dark',
   videoSrc,
@@ -1135,6 +1140,11 @@ const ReflectiveCard = ({
                   )}
                 </div>
               )}
+              {portraitSrc ? (
+                <div className="reflective-card__portrait">
+                  <img src={portraitSrc} alt={portraitAlt} draggable={false} />
+                </div>
+              ) : null}
               <div className="reflective-card__identity">
                 {name && <h3 className="reflective-card__name">{name}</h3>}
                 {role && <p className="reflective-card__role">{role}</p>}
