@@ -47,6 +47,25 @@
   user-select: none;
 }
 
+.infinite-spiral__name {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  padding: 24px 10px 7px;
+  background: linear-gradient(to top, rgb(4 3 10 / 0.82), rgb(4 3 10 / 0));
+  color: rgb(255 255 255 / 0.96);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .infinite-spiral__item {
     transition: none;

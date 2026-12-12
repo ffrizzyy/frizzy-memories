@@ -102,6 +102,8 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
   useEffect(() => {
     const onWheel = (event: WheelEvent) => {
       if (Math.abs(event.deltaY) < 8 || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      // The spiral stage consumes the wheel to rotate its photos.
+      if (stageRef.current === STAGE_COUNT - 1) return;
       const now = performance.now();
       if (now < lockRef.current) {
         // Swallow trackpad inertia: stay locked until the wheel goes quiet.
@@ -188,6 +190,7 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
     id: entry.slug,
     src: entry.src,
     alt: `Photo of ${entry.title}`,
+    title: entry.title,
     href: `/people/${encodeURIComponent(entry.slug)}`,
     label: entry.subtitle ? `${entry.title}, ${entry.subtitle}` : entry.title,
   }));
@@ -341,6 +344,7 @@ export default function Landing({ lang, dict, langLabel, people, carousel }: Lan
                 <InfiniteSpiral
                   items={items}
                   animationMode="all"
+                  wheel
                   speed={0.35}
                   radius={300}
                   cardWidth={150}

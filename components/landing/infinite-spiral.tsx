@@ -11,6 +11,7 @@ export interface InfiniteSpiralItem {
   href?: string;
   target?: '_blank' | '_self' | '_parent' | '_top';
   label?: string;
+  title?: string;
 }
 
 export interface InfiniteSpiralProps {
@@ -18,6 +19,7 @@ export interface InfiniteSpiralProps {
   speed?: number;
   direction?: 'up' | 'down';
   animationMode?: 'auto' | 'drag' | 'scroll' | 'all';
+  wheel?: boolean;
   radius?: number;
   cardWidth?: number;
   cardHeight?: number;
@@ -50,6 +52,7 @@ export default function InfiniteSpiral({
   speed = 0.55,
   direction = 'up',
   animationMode = 'auto',
+  wheel = false,
   radius = 170,
   cardWidth = 100,
   cardHeight = 100,
@@ -121,6 +124,12 @@ export default function InfiniteSpiral({
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
 
+    const handleWheel = (event: WheelEvent) => {
+      if (!wheel || !visibleRef.current || Math.abs(event.deltaY) < 1) return;
+      targetProgressRef.current += clamp(event.deltaY / Math.max(verticalSpacing * 0.75, 1), -2, 2);
+    };
+    if (wheel) window.addEventListener('wheel', handleWheel, { passive: true });
+
     const render = (time: number) => {
       const delta = Math.min((time - previousTime) / 1000, 0.05);
       previousTime = time;
@@ -178,12 +187,14 @@ export default function InfiniteSpiral({
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('wheel', handleWheel);
     };
   }, [
     normalizedItems,
     speed,
     direction,
     animationMode,
+    wheel,
     radius,
     perspective,
     cardWidth,
@@ -278,14 +289,17 @@ export default function InfiniteSpiral({
       <div className="infinite-spiral__stage">
         {normalizedItems.map((item, index) => {
           const content = (
-            <img
-              className="infinite-spiral__image"
-              src={item.src}
-              alt={item.alt}
-              loading={index < 6 ? 'eager' : 'lazy'}
-              draggable={false}
-              style={imageStyle}
-            />
+            <>
+              <img
+                className="infinite-spiral__image"
+                src={item.src}
+                alt={item.alt}
+                loading={index < 6 ? 'eager' : 'lazy'}
+                draggable={false}
+                style={imageStyle}
+              />
+              {item.title ? <span className="infinite-spiral__name">{item.title}</span> : null}
+            </>
           );
 
           return item.href ? (

@@ -96,7 +96,7 @@ export const id: Dict = {
     stepEveryone: "Semua orang",
     hintProfile: "Tahan untuk lebih cepat. Klik atau gulir untuk masuk.",
     hintWelcome: "Klik atau gulir untuk bertemu semua orang.",
-    hintEveryone: "Geser spiralnya. Klik satu foto untuk membuka halaman mereka.",
+    hintEveryone: "Gulir atau geser spiralnya. Klik satu foto untuk membuka halaman mereka.",
     hintEveryoneEmpty: "Gulir ke atas untuk kembali.",
     aboutMe: "Tentang saya",
     welcomeLabel: "Selamat datang",

@@ -94,7 +94,7 @@ export const en = {
     stepEveryone: "Everyone",
     hintProfile: "Hold to go faster. Click or scroll to come in.",
     hintWelcome: "Click or scroll to meet everyone.",
-    hintEveryone: "Drag the spiral. Click a photo to open their page.",
+    hintEveryone: "Scroll or drag the spiral. Click a photo to open their page.",
     hintEveryoneEmpty: "Scroll up to go back.",
     aboutMe: "About me",
     welcomeLabel: "Welcome",
